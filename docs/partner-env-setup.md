@@ -9,7 +9,7 @@ Never paste secret values into chat.
 | Name | Where it comes from | Server-only? | Partner private testing notes |
 |------|---------------------|--------------|-------------------------------|
 | `NEXT_PUBLIC_SITE_URL` | Set to `http://localhost:3000` for local | No (public) | Local only |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API → Project URL | No (public) | Same project as app (`plwxhpfanbfoomqswhir`) is OK if you use **synthetic** test emails |
+| `NEXT_PUBLIC_SUPABASE_URL` | Isolated test project URL, not production `plwxhpfanbfoomqswhir` | No (public) | Digital-product workflow writes must stay off the production project |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → API → `anon` `public` | No (public) | Browser auth |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → API Keys → secret key (`sb_secret_…`). Legacy `service_role` JWTs are retired after every server is updated | **Yes** | Never expose to client, commit, or logs |
 | `ADMIN_ACCESS_CODE` | Long random value, local and hosting env only | **Yes** | No built-in default |

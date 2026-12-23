@@ -38,6 +38,8 @@ function stamp(): string {
   return `${Date.now()}-${randomBytes(3).toString("hex")}`;
 }
 
+const PRODUCTION_SUPABASE_HOST = "plwxhpfanbfoomqswhir.supabase.co";
+
 function requireSafeEnv() {
   for (const key of [
     "NEXT_PUBLIC_SUPABASE_URL",
@@ -45,6 +47,18 @@ function requireSafeEnv() {
     "SUPABASE_SERVICE_ROLE_KEY",
   ] as const) {
     if (!process.env[key]?.trim()) fail(`Missing ${key}`);
+  }
+  const supabaseHost = (() => {
+    try {
+      return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host;
+    } catch {
+      return "";
+    }
+  })();
+  if (supabaseHost === PRODUCTION_SUPABASE_HOST) {
+    fail(
+      "Refusing to write synthetic purchases to the production Supabase project. Use an isolated test database."
+    );
   }
   if ((process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_live_")) {
     fail("Live Stripe key present — aborting synthetic workflow");
