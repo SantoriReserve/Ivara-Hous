@@ -24,7 +24,9 @@ Fails closed: if `CRON_SECRET` is unset, only admin POST works.
 - Handlers return **500** on unexpected errors so Vercel Cron can retry according to platform behavior.
 - Both jobs are **idempotent** (status-guarded updates / dry-run aware dormancy).
 - Failures are logged as `[partner/jobs/…]` and written to `partner_audit_events` on success.
-- There is **no** separate PagerDuty/Slack alert wiring yet. Until monitoring is connected, check Vercel Cron logs and `/admin/partners/exceptions` after private test runs.
+- Failed financial-cycle runs return 500 so the scheduler can retry. Success and failure are written to `partner_audit_events`.
+- Owner alerts cover a missed 36-hour cycle, initiated unreconciled payouts, and a backlog of open exceptions. Alerts are deduplicated by day and message.
+- There is **no** separate PagerDuty/Slack wiring. Check Vercel Cron logs, owner email, and `/admin/partners/exceptions` after private test runs.
 
 ## Manual private-test invocation
 

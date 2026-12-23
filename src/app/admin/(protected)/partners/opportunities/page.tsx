@@ -161,6 +161,15 @@ function OpportunityCard({
         </div>
       ) : null}
 
+      <p className="font-sans text-xs text-gray-mid">
+        Staff handoff: Ivara owns qualification, proposal, creator confirmation, and delivery.
+        Commercial terms:{" "}
+        {opportunity.agencyFeeCents == null && opportunity.partnerCommissionCents == null
+          ? "unset. Do not invent a rate."
+          : "recorded by staff from the approved arrangement."}{" "}
+        Creator payables stay separate from partner commission.
+      </p>
+
       <PartnerActionForm
         action={updateOpportunityAction}
         fields={{ opportunityId: opportunity.id }}

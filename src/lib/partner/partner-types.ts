@@ -145,6 +145,7 @@ export type PartnerEarningsSummary = {
   sponsorPaidCents: number;
   heldCents: number;
   reversedCents: number;
+  clawbackCents: number;
 };
 
 export type NetworkAggregate = {

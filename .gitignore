@@ -44,6 +44,8 @@ yarn-error.log*
 .partner-e2e-session.local
 .partner-e2e-*.local
 .partner-digital-workflow.local
+.partner-preview.local
+EDIT_ENV_TEST_LOCAL.txt
 
 # typescript
 *.tsbuildinfo

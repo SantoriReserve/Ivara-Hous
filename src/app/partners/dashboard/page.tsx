@@ -196,6 +196,16 @@ export default async function PartnerDashboardHomePage() {
         publicEnrollmentOpen={isPartnerPublicEnrollmentEnabled()}
       />
 
+      {partner.accountStatus === "dormant" ? (
+        <PartnerPanel title="This account is dormant" className="mb-8">
+          <p className="font-sans text-sm leading-relaxed text-gray-mid">
+            Dormancy does not delete recorded commissions. Signing in restores the account to its
+            earlier working status. Sharing a link or recording another introduction also counts as
+            activity.
+          </p>
+        </PartnerPanel>
+      ) : null}
+
       {restricted ? (
         <PartnerPanel title="Your account is limited" className="mb-8">
           <p className="font-sans text-sm leading-relaxed text-gray-mid">

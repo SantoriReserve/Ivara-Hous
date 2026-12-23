@@ -38,6 +38,10 @@ import {
 } from "@/lib/partner/partner-repository";
 import { getPayoutAdapter } from "@/lib/partner/payout-adapter";
 import {
+  restoreFailedPayoutsToPayable,
+  runLabeledTestPayoutPreview,
+} from "@/lib/partner/payout-simulation";
+import {
   canManageCampaigns,
   canManageFinance,
   canManagePartners,
@@ -443,6 +447,46 @@ export async function sendPayoutBatchAction(
       ? `Live send refused: ${getPartnerPayoutStatusLabel()}`
       : "Live send is not available from the admin UI. Batches stay in draft until a reviewed provider integration is approved."
   );
+}
+
+export async function runTestMoneyPayoutPreviewAction(
+  formData: FormData
+): Promise<PartnerAdminActionResult> {
+  const auth = await guard(canManageFinance);
+  if (!auth.ok) return fail(auth.error);
+
+  const phase = text(formData, "phase", 20) === "complete" ? "complete" : "fail";
+  try {
+    const result = await runLabeledTestPayoutPreview(phase);
+    refresh(ROUTES.adminPartnersPayouts, ROUTES.adminPartnersCommissions);
+    return {
+      ok: true,
+      message: result.message,
+      detail: result.batchId
+        ? `${result.partnerCount} test partner(s), ${result.totalCents} cents. Test money only.`
+        : undefined,
+    };
+  } catch (error) {
+    return fail(describeError(error));
+  }
+}
+
+export async function restoreFailedPayoutsAction(): Promise<PartnerAdminActionResult> {
+  const auth = await guard(canManageFinance);
+  if (!auth.ok) return fail(auth.error);
+  try {
+    const result = await restoreFailedPayoutsToPayable();
+    refresh(ROUTES.adminPartnersPayouts, ROUTES.adminPartnersCommissions);
+    return {
+      ok: true,
+      message:
+        result.restoredCount > 0
+          ? `Restored ${result.restoredCount} failed payout item(s) to payable.`
+          : "No failed payout items needed recovery.",
+    };
+  } catch (error) {
+    return fail(describeError(error));
+  }
 }
 
 // ---------------------------------------------------------------------------

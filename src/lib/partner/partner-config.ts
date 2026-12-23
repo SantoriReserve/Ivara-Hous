@@ -1,7 +1,7 @@
 /**
  * Partner Platform feature flags.
  * Public enrollment and live payouts stay OFF until the founder enables them
- * after external legal review and payment-provider acceptance.
+ * after payment-provider acceptance. Legal review belongs to the final live-financial launch.
  */
 
 function envFlag(name: string, fallback: boolean): boolean {

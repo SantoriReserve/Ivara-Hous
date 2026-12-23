@@ -82,7 +82,13 @@ function TravelCard({ intro }: { intro: AdminTravelIntro }) {
         </div>
       </dl>
 
-      <PartnerActionForm
+      <p className="font-sans text-xs text-gray-mid">
+        Staff handoff: Ivara contacts the traveler and records booking references. Travel commission
+        terms stay unset until staff record a received supplier commission. Partner travel payouts
+        stay off.
+      </p>
+
+      <PartnerActionForm>
         action={updateTravelIntroAction}
         fields={{ travelId: intro.id }}
         submitLabel="Save"

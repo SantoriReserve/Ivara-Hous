@@ -945,6 +945,48 @@ export async function submitOpportunityIntroAction(
   }
 }
 
+export async function requestAccountClosureAction(): Promise<PartnerActionResult> {
+  try {
+    const partner = await getActionPartner();
+    if (!partner) return fail("Your session has expired. Sign in again.");
+    if (partner.accountStatus === "closed") return fail("This account is already closed.");
+
+    await createSupportTicket({
+      partnerId: partner.id,
+      category: "compliance",
+      subject: "Close my partner account",
+      body: "The partner requested account closure from settings. Recorded commissions stay subject to refund, hold, dispute, and payout rules.",
+    });
+    revalidatePath(ROUTES.partnersSettings);
+    revalidatePath(ROUTES.partnersSupport);
+    return { ok: true };
+  } catch (error) {
+    console.error("[partner-actions] account closure request failed:", error);
+    return fail(GENERIC_ERROR);
+  }
+}
+
+export async function runPartnerTestMoneyPreviewAction(
+  formData: FormData
+): Promise<PartnerActionResult<{ message: string }>> {
+  try {
+    const partner = await getActionPartner();
+    if (!partner) return fail("Your session has expired. Sign in again.");
+    if (!partner.isTestAccount || !partner.username?.startsWith("preview-")) {
+      return fail("The labeled test-money preview is limited to isolated preview accounts.");
+    }
+    const { runLabeledTestPayoutPreview } = await import("@/lib/partner/payout-simulation");
+    const phase = text(formData, "phase") === "complete" ? "complete" : "fail";
+    const result = await runLabeledTestPayoutPreview(phase);
+    revalidatePath(ROUTES.partnersPayouts);
+    revalidatePath(ROUTES.partnersEarnings);
+    return { ok: true, message: result.message };
+  } catch (error) {
+    console.error("[partner-actions] test-money preview failed:", error);
+    return fail(error instanceof Error ? error.message : GENERIC_ERROR);
+  }
+}
+
 export async function setUsernameAction(formData: FormData): Promise<PartnerActionResult> {
   try {
     const partner = await getActionPartner();

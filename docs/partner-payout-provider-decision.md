@@ -74,7 +74,7 @@ Travel and campaign commissions are not part of this underwriting request. Those
 - Reconcile provider results automatically
 - Handle fees, reserves, currency conversion, failed payments, and retries
 - Keep “Paid” unavailable until provider confirmation
-- Run a controlled real-money verification only after acceptance and legal review
+- Run a controlled real-money verification only after written provider acceptance. Legal review belongs to the final live-financial launch, not ordinary development.
 
 ## Records to store after written acceptance
 
@@ -84,4 +84,4 @@ Travel and campaign commissions are not part of this underwriting request. Those
 - `PARTNER_PAYOUT_COUNTRY_CODES`
 - `PARTNER_DIGITAL_SERVICE_APPROVED=true` only after the service itself is approved
 
-Live financial features stay off until those records and the required review exist.
+Live financial features stay off until those records exist. Legal review is deferred to the final live-financial launch.

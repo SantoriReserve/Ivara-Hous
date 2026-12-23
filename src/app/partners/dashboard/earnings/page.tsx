@@ -15,6 +15,7 @@ import { PARTNER_COMMISSION_DISCLOSURE } from "@/lib/partner/partner-onboarding-
 import { getActiveCompensationPlan, getEarningsSummary, listCommissions } from "@/lib/partner/partner-repository";
 import { getPartnerSession } from "@/lib/partner/partner-session";
 import { getNextPayoutDate } from "@/lib/partner/payout-workflow";
+import { applyNegativeBalance, isTestMoneyPreviewEnabled } from "@/lib/partner/payout-simulation";
 import type { CommissionRole, CommissionStatus } from "@/lib/partner/partner-types";
 
 export const metadata: Metadata = { title: "Earnings" };
@@ -61,6 +62,11 @@ export default async function PartnerEarningsPage() {
       })
     : null;
 
+  const payableCents = summary.directPayableCents + summary.sponsorPayableCents;
+  const net = applyNegativeBalance({
+    payableCents,
+    clawbackCents: summary.clawbackCents,
+  });
   const rows = [
     {
       label: "Pending",
@@ -99,6 +105,47 @@ export default async function PartnerEarningsPage() {
           { href: ROUTES.partnersEarnings, label: "Earnings" },
         ]}
       />
+
+      {isTestMoneyPreviewEnabled() ? (
+        <div className="mb-8 border border-black bg-black px-6 py-4 font-sans text-sm text-white" role="status">
+          Test money preview. Figures on this local environment are not real earnings or payments.
+        </div>
+      ) : null}
+
+      <PartnerPanel title="Statement" className="mb-8">
+        <dl className="space-y-3 font-sans text-sm">
+          <div className="flex justify-between gap-4">
+            <dt className="text-gray-mid">Payable before clawbacks</dt>
+            <dd className="text-black">
+              <PartnerMoney cents={payableCents} currency={summary.currency} />
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-gray-mid">Clawbacks after payout</dt>
+            <dd className="text-black">
+              <PartnerMoney cents={summary.clawbackCents} currency={summary.currency} />
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-gray-mid">Net payable</dt>
+            <dd className="text-black">
+              <PartnerMoney cents={net.payableCents} currency={summary.currency} />
+            </dd>
+          </div>
+          {net.remainingClawbackCents > 0 ? (
+            <div className="flex justify-between gap-4">
+              <dt className="text-gray-mid">Remaining negative balance</dt>
+              <dd className="text-black">
+                <PartnerMoney cents={net.remainingClawbackCents} currency={summary.currency} />
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+        <p className="mt-4 font-sans text-xs leading-relaxed text-gray-mid">
+          A refund after payout creates a clawback. The next payable amount is reduced first. Ivara
+          does not debit a bank account automatically.
+        </p>
+      </PartnerPanel>
 
       {hypothetical && (
         <PartnerPanel title="Hypothetical example" className="mb-8">

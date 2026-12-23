@@ -176,7 +176,7 @@ export class TestPayoutAdapter implements PayoutProviderAdapter {
 /**
  * Disabled unless PARTNER_PAYOUTS_ENABLED is true AND PARTNER_PAYOUT_PROVIDER names a
  * supported adapter. Only `test` (synthetic, no real money) exists today; real providers
- * must be added here after legal and provider approval.
+ * must be added here after written provider acceptance.
  */
 export function getPayoutAdapter(): PayoutProviderAdapter {
   if (!isPartnerPayoutsEnabled()) {

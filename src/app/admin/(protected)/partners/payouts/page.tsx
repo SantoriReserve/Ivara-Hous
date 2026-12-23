@@ -1,6 +1,8 @@
 import {
   cancelDraftPayoutBatchAction,
   createDraftPayoutBatchAction,
+  restoreFailedPayoutsAction,
+  runTestMoneyPayoutPreviewAction,
   sendPayoutBatchAction,
 } from "@/app/actions/partner-admin-actions";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
@@ -22,6 +24,10 @@ import { getPartnerPayoutStatusLabel } from "@/lib/partner/partner-config";
 import { canManageFinance } from "@/lib/partner/partner-roles";
 import { getPayoutAdapter } from "@/lib/partner/payout-adapter";
 import { getPartnerProviderAcceptance } from "@/lib/partner/partner-provider-acceptance";
+import {
+  isTestMoneyPreviewEnabled,
+  listInitiatedPayoutItems,
+} from "@/lib/partner/payout-simulation";
 
 export default async function AdminPartnerPayoutsPage() {
   const { roles } = await getPartnerAdminAccess();
@@ -32,9 +38,10 @@ export default async function AdminPartnerPayoutsPage() {
   const adapter = getPayoutAdapter();
   const payoutsDisabled = adapter.id === "disabled";
 
-  const [batchesResult, payable] = await Promise.all([
+  const [batchesResult, payable, initiated] = await Promise.all([
     loadOrNull("payout batches", () => listPayoutBatches()),
     loadOrNull("payable summary", getPayableSummary),
+    loadOrNull("unreconciled payouts", listInitiatedPayoutItems),
   ]);
   const batches = batchesResult ?? [];
 
@@ -96,6 +103,37 @@ export default async function AdminPartnerPayoutsPage() {
         ]}
       />
 
+      {isTestMoneyPreviewEnabled() ? (
+        <section className="space-y-3 border border-black p-6" aria-labelledby="test-money">
+          <h3 id="test-money" className="font-serif text-2xl text-black">
+            Test-money preview
+          </h3>
+          <p className="max-w-3xl font-sans text-xs leading-relaxed text-gray-mid">
+            These actions use isolated test accounts only. They label every amount as test money and
+            never contact a bank. Run the failure first, then complete the recovered payout.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <PartnerActionForm
+              action={runTestMoneyPayoutPreviewAction}
+              fields={{ phase: "fail" }}
+              submitLabel="Simulate failed test payout"
+              confirmMessage="Simulate a failed test payout? No real money will move."
+            />
+            <PartnerActionForm
+              action={runTestMoneyPayoutPreviewAction}
+              fields={{ phase: "complete" }}
+              submitLabel="Complete recovered test payout"
+              confirmMessage="Confirm the labeled test payout simulation? No real money will move."
+            />
+            <PartnerActionForm
+              action={restoreFailedPayoutsAction}
+              submitLabel="Restore failed payouts to payable"
+              variant="secondary"
+            />
+          </div>
+        </section>
+      ) : null}
+
       <section className="space-y-3 border border-black/10 p-6" aria-labelledby="draft-batch">
         <h3 id="draft-batch" className="font-serif text-2xl text-black">
           Create draft batch
@@ -151,6 +189,28 @@ export default async function AdminPartnerPayoutsPage() {
             },
           ]}
         />
+      </section>
+
+      <section className="space-y-3" aria-labelledby="reconciliation">
+        <h3 id="reconciliation" className="font-serif text-2xl text-black">
+          Reconciliation
+        </h3>
+        <p className="font-sans text-xs text-gray-mid">
+          Initiated items stay unreconciled until a provider confirms paid or failed. A submitted
+          payout is not paid.
+        </p>
+        {(initiated ?? []).length === 0 ? (
+          <p className="font-sans text-sm text-gray-mid">No initiated payouts are waiting for confirmation.</p>
+        ) : (
+          <ul className="space-y-2 font-sans text-sm text-black">
+            {(initiated ?? []).map((item) => (
+              <li key={item.id}>
+                {shortId(item.id)} · {formatCurrency(item.amountCents)} ·{" "}
+                {item.providerRef ?? "no provider reference"}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-3" aria-labelledby="batches">

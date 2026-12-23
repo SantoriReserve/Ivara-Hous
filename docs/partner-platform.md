@@ -2,7 +2,7 @@
 
 Private partner distribution layer for promoting eligible digital products, travel introductions, and hospitality opportunities. Built inside the existing Next.js / Supabase / Stripe site.
 
-**Status:** Not an operational earning-and-payout platform. Partners cannot receive real payments until written provider acceptance and legal review exist. See [partner-payout-provider-decision.md](./partner-payout-provider-decision.md).
+**Status:** Operational partner workflows can run in private and isolated preview. Real charges, live commission accrual, and payouts stay off until written provider acceptance and the final live-financial launch requirements are met. Legal review is deferred to that launch stage. See [partner-payout-provider-decision.md](./partner-payout-provider-decision.md) and [partner-provider-comparison.md](./partner-provider-comparison.md).
 
 ## What works end to end (private)
 
@@ -154,8 +154,8 @@ Use existing Supabase backup policy. Partner ledger and commission tables must b
 
 ## External decisions still required
 
-1. Founder legal review of partner terms and proposed 30/5/2 schedule.
-2. Accepted payout provider (and country support) — do not invent Stripe Connect acceptance.
+1. Accepted payout provider (and country support) — do not invent Stripe Connect acceptance.
+2. Legal review at the final live-financial launch stage, after ordinary development.
 3. Travel commission arrangement confirmation before enabling travel payouts.
 4. Campaign project budgets / schedules before campaign commissions.
 5. Apply migration 013 to the target Supabase project.

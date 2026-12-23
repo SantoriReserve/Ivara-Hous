@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PartnerClosureForm } from "@/components/partners/PartnerClosureForm";
 import { PartnerSettingsForm } from "@/components/partners/PartnerSettingsForm";
 import { PartnerUsernameForm } from "@/components/partners/PartnerUsernameForm";
 import {
@@ -138,13 +139,7 @@ export default async function PartnerSettingsPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-5 font-sans text-xs leading-relaxed text-gray-mid">
-          To close your account or ask about your data, open a{" "}
-          <Link href={ROUTES.partnersSupport} className={PARTNER_LINK_CLASS}>
-            support request
-          </Link>
-          .
-        </p>
+        <PartnerClosureForm />
       </PartnerPanel>
     </>
   );

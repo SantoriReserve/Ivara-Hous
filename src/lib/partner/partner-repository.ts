@@ -1168,6 +1168,7 @@ export async function getEarningsSummary(partnerId: string): Promise<PartnerEarn
     sponsorPaidCents: 0,
     heldCents: 0,
     reversedCents: 0,
+    clawbackCents: 0,
   };
 
   for (const row of data ?? []) {
@@ -1178,6 +1179,7 @@ export async function getEarningsSummary(partnerId: string): Promise<PartnerEarn
 
     summary.currency = row.currency as string;
     summary.reversedCents += Number(metadata.reversedCents ?? 0);
+    summary.clawbackCents += Number(metadata.clawbackCents ?? 0);
 
     if (status === "pending") {
       if (isDirect) summary.directPendingCents += amount;

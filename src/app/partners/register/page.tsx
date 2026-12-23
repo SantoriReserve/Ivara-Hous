@@ -14,6 +14,7 @@ import {
 import { sanitizePartnerInvitationCode } from "@/lib/partner/partner-program";
 import { getPartnerByUserId } from "@/lib/partner/partner-repository";
 import { isOnboardingComplete } from "@/lib/partner/partner-session";
+import { isTestMoneyPreviewEnabled } from "@/lib/partner/payout-simulation";
 
 export const metadata: Metadata = {
   title: { absolute: `Join Ivara Partners | ${SITE_NAME}` },
@@ -62,6 +63,11 @@ export default async function PartnerRegisterPage({ searchParams }: PartnerRegis
           <p className="mt-3 text-center font-sans text-xs text-gray-mid">
             {getPartnerEnrollmentStatusLabel()}
           </p>
+          {isTestMoneyPreviewEnabled() ? (
+            <p className="mt-3 text-center font-sans text-xs text-black">
+              Local test-money preview. Registration here does not charge a card or send a payout.
+            </p>
+          ) : null}
 
           <div className="mt-10">
             <PartnerRegisterForm
