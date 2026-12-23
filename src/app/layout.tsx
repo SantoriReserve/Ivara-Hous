@@ -4,6 +4,7 @@ import { RecoveryLinkHandler } from "@/components/auth/RecoveryLinkHandler";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/constants";
+import { isPartnerPublicPageEnabled } from "@/lib/partner/partner-config";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -38,9 +39,9 @@ export default function RootLayout({
     <html lang="en" className={`${cormorant.variable} ${sourceSans.variable}`}>
       <body className="flex min-h-screen flex-col">
         <RecoveryLinkHandler />
-        <Header />
+        <Header showPartnerProgram={isPartnerPublicPageEnabled()} />
         <main className="flex-1 overflow-x-hidden">{children}</main>
-        <Footer />
+        <Footer showPartnerProgram={isPartnerPublicPageEnabled()} />
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { ADMIN_PIN_COOKIE, verifyPinSessionToken } from "@/lib/admin/admin-pin-auth";
 import { ROUTES } from "@/lib/constants";
+import { isPartnerPublicPageEnabled } from "@/lib/partner/partner-config";
 import { updateSupabaseSession } from "@/lib/supabase/middleware";
 
 function isAdminPath(pathname: string): boolean {
@@ -37,6 +38,48 @@ function redirectToLogin(request: NextRequest, pathname: string): NextResponse {
   loginUrl.pathname = ROUTES.login;
   loginUrl.searchParams.set("next", pathname);
   return NextResponse.redirect(loginUrl);
+}
+
+function isPartnerPath(pathname: string): boolean {
+  return pathname === ROUTES.partners || pathname.startsWith(`${ROUTES.partners}/`);
+}
+
+function isPartnerPublicPath(pathname: string): boolean {
+  return [
+    ROUTES.partnersLogin,
+    ROUTES.partnersRegister,
+    // Attributed intake forms are completed by travelers/prospects who have no partner account.
+    ROUTES.partnersIntroTravel,
+    ROUTES.partnersIntroOpportunity,
+    ROUTES.partnersProgram,
+  ].some(
+    (publicPath) => pathname === publicPath || pathname.startsWith(`${publicPath}/`)
+  );
+}
+
+/** `/partners` child routes require auth; login, register, attributed intro forms, and `/r/*` referral redirects stay public. */
+function isPartnerAuthRequired(pathname: string): boolean {
+  return pathname.startsWith(`${ROUTES.partners}/`) && !isPartnerPublicPath(pathname);
+}
+
+function withPartnerNoIndex(response: NextResponse, pathname: string): NextResponse {
+  const programPath =
+    pathname === ROUTES.partnersProgram || pathname.startsWith(`${ROUTES.partnersProgram}/`);
+  if (programPath && isPartnerPublicPageEnabled()) {
+    return response;
+  }
+  if (isPartnerPath(pathname)) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return response;
+}
+
+function redirectToPartnerLogin(request: NextRequest, pathname: string): NextResponse {
+  const loginUrl = request.nextUrl.clone();
+  loginUrl.pathname = ROUTES.partnersLogin;
+  loginUrl.search = "";
+  loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+  return withPartnerNoIndex(NextResponse.redirect(loginUrl), pathname);
 }
 
 export async function middleware(request: NextRequest) {
@@ -91,6 +134,20 @@ export async function middleware(request: NextRequest) {
       }
     }
 
+    if (isPartnerAuthRequired(pathname)) {
+      if (!supabase) {
+        return redirectToPartnerLogin(request, pathname);
+      }
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        return redirectToPartnerLogin(request, pathname);
+      }
+    }
+
     if (requiresAdminAuth) {
       const pinToken = request.cookies.get(ADMIN_PIN_COOKIE)?.value;
       let hasPinAccess = false;
@@ -111,21 +168,25 @@ export async function middleware(request: NextRequest) {
         if (!user) {
           const gateUrl = request.nextUrl.clone();
           gateUrl.pathname = ROUTES.adminGate;
+          // Drop the original query (e.g. includeTestData) from the gate URL itself;
+          // preserve it only inside `next` so the PIN form returns to the full target.
+          gateUrl.search = "";
           gateUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
           return NextResponse.redirect(gateUrl);
         }
       } else if (!hasPinAccess) {
         const gateUrl = request.nextUrl.clone();
         gateUrl.pathname = ROUTES.adminGate;
+        gateUrl.search = "";
         gateUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
         return NextResponse.redirect(gateUrl);
       }
     }
 
-    return supabaseResponse;
+    return withPartnerNoIndex(supabaseResponse, pathname);
   } catch (error) {
     console.error("[middleware] Unhandled error:", error);
-    return NextResponse.next();
+    return withPartnerNoIndex(NextResponse.next(), pathname);
   }
 }
 

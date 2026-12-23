@@ -5,15 +5,25 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminTestDataToggle } from "@/components/admin/AdminTestDataToggle";
 import { SignOutButton } from "@/components/dashboard/SignOutButton";
 import type { AdminAccessMode } from "@/lib/admin/admin-auth";
+import type { PartnerAdminCapabilities } from "@/lib/partner/partner-admin-auth";
 import { ROUTES, SITE_NAME } from "@/lib/constants";
 
 type AdminShellProps = {
   children: React.ReactNode;
   userEmail: string;
   accessMode?: AdminAccessMode;
+  /** Which Partner Platform nav links to show; omit to show all. */
+  partnerAccess?: PartnerAdminCapabilities;
+  newApplicationCount?: number;
 };
 
-export function AdminShell({ children, userEmail, accessMode = "auth" }: AdminShellProps) {
+export function AdminShell({
+  children,
+  userEmail,
+  accessMode = "auth",
+  partnerAccess,
+  newApplicationCount = 0,
+}: AdminShellProps) {
   return (
     <div className="min-h-[calc(100vh-4.5rem)] bg-white lg:min-h-[calc(100vh-6rem)]">
       <div className="border-b border-black/10 bg-black text-white">
@@ -51,7 +61,7 @@ export function AdminShell({ children, userEmail, accessMode = "auth" }: AdminSh
 
       <div className="luxury-container grid gap-8 py-8 sm:gap-10 sm:py-10 lg:grid-cols-[15rem_1fr] lg:py-14">
         <Suspense fallback={<div className="hidden lg:block lg:w-60" />}>
-          <AdminNav />
+          <AdminNav partnerAccess={partnerAccess} newApplicationCount={newApplicationCount} />
         </Suspense>
         <div className="min-w-0">{children}</div>
       </div>

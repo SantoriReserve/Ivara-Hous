@@ -58,6 +58,24 @@ API routes in `src/app/api/` log submissions and return success responses. Wire 
 - **Stripe** — $150 Creator Development Plan checkout (`price_1Tl9tSB9ITza2mkkJQKtbXWr`; optional `STRIPE_PRICE_ID` env override)
 - **OpenAI** — real assessment scoring
 
+## Partner Platform (private)
+
+Invite-only partner distribution layer. Public enrollment and live payouts stay off by default.
+
+- Docs: [docs/partner-platform.md](docs/partner-platform.md)
+- Migration: `supabase/migrations/013_partner_platform.sql`
+- Routes: `/partners/*` (no public nav links), admin `/admin/partners/*`
+- Tests: `npm run test:partner`
+
+## Social Tracker sync (private)
+
+Official Instagram, YouTube, and TikTok analytics sync into the existing Notion Social Tracker. It does not scrape, and it does not write until `SOCIAL_SYNC_ENABLED=true`.
+
+- Setup: [docs/social-analytics.md](docs/social-analytics.md)
+- Admin: `/admin/social`
+- Migration: `supabase/migrations/018_social_analytics.sql`
+- Tests: `npm run test:social`
+
 ## Build
 
 ```bash

@@ -9,7 +9,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:partner": "tsx --test --test-reporter=spec src/lib/partner/__tests__/*.test.ts",
+    "test:admin-pin": "tsx --test --test-reporter=spec src/lib/admin/__tests__/admin-pin-auth.test.ts",
+    "test:social": "tsx --test --test-reporter=spec src/lib/social/__tests__/*.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
@@ -18,6 +21,7 @@
     "openai": "^4.104.0",
     "pdfkit": "^0.18.0",
     "pg": "^8.16.3",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "resend": "^6.12.4",
@@ -29,6 +33,7 @@
     "@supabase/postgres-meta": "^0.96.6",
     "@types/node": "^22.10.0",
     "@types/pdfkit": "^0.17.6",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "dotenv": "^17.4.2",

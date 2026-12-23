@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PartnerEmptyState } from "@/components/partners/PartnerEmptyState";
+import { PartnerMoney } from "@/components/partners/PartnerMoney";
+import { PartnerPageHeader, PartnerPanel } from "@/components/partners/PartnerPageHeader";
+import { PartnerStatusBadge, humanizeStatus } from "@/components/partners/PartnerStatusBadge";
+import { ROUTES } from "@/lib/constants";
+import {
+  getPartnerMinPayoutCents,
+  getPartnerPayoutStatusLabel,
+  isPartnerPayoutsEnabled,
+} from "@/lib/partner/partner-config";
+import { listPartnerPayoutItems } from "@/lib/partner/partner-portal-repository";
+import { getEarningsSummary } from "@/lib/partner/partner-repository";
+import { getPartnerSession } from "@/lib/partner/partner-session";
+
+export const metadata: Metadata = { title: "Payouts" };
+
+function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export default async function PartnerPayoutsPage() {
+  const { partner } = await getPartnerSession();
+  const payoutsEnabled = isPartnerPayoutsEnabled();
+  const [summary, items] = await Promise.all([
+    getEarningsSummary(partner.id),
+    listPartnerPayoutItems(partner.id),
+  ]);
+  const payableCents = summary.directPayableCents + summary.sponsorPayableCents;
+
+  return (
+    <>
+      <PartnerPageHeader
+        label="Payouts"
+        title="Payout availability"
+        description="Commissions are recorded from the start. A recorded commission is not a payment. Money is sent only after payouts are available and your payout details are verified."
+      />
+
+      <div className="mb-8 border border-black/15 bg-white p-6 sm:p-8" role="note">
+        <h2 className="font-serif text-xl font-normal text-black">Current status</h2>
+        <p className="mt-3 font-sans text-sm leading-relaxed text-gray-mid">
+          {getPartnerPayoutStatusLabel()}
+        </p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <PartnerPanel title="Your payout setup">
+          <dl className="space-y-4 font-sans text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <dt className="text-gray-mid">Payout method</dt>
+              <dd className="text-black">
+                {payoutsEnabled ? (partner.payoutProvider ?? "Not set up") : "Not available yet"}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <dt className="text-gray-mid">Verification</dt>
+              <dd>
+                <PartnerStatusBadge
+                  status={partner.payoutVerificationStatus}
+                  label={humanizeStatus(partner.payoutVerificationStatus)}
+                />
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <dt className="text-gray-mid">Eligible for payout</dt>
+              <dd className="text-black">{payoutsEnabled && partner.payoutEligible ? "Yes" : "Not yet"}</dd>
+            </div>
+          </dl>
+          {!payoutsEnabled && (
+            <p className="mt-5 font-sans text-xs leading-relaxed text-gray-mid">
+              Payout details are not collected yet. There is nothing you need to do now.
+            </p>
+          )}
+        </PartnerPanel>
+
+        <PartnerPanel title="Balance">
+          <dl className="space-y-4 font-sans text-sm">
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-gray-mid">Payable commissions</dt>
+              <dd className="font-serif text-xl text-black">
+                <PartnerMoney cents={payableCents} currency={summary.currency} />
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-gray-mid">Minimum payout</dt>
+              <dd className="text-black">
+                <PartnerMoney cents={getPartnerMinPayoutCents()} currency={summary.currency} />
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-5 font-sans text-xs leading-relaxed text-gray-mid">
+            Payable does not mean paid. See{" "}
+            <Link href={ROUTES.partnersEarnings} className="text-black underline underline-offset-4">
+              Earnings
+            </Link>{" "}
+            for the full breakdown.
+          </p>
+        </PartnerPanel>
+      </div>
+
+      <section aria-labelledby="payout-history" className="mt-12">
+        <h2 id="payout-history" className="mb-4 font-serif text-2xl font-normal text-black">
+          Payout history
+        </h2>
+        {items.length === 0 ? (
+          <PartnerEmptyState
+            title="No payouts yet"
+            description="Completed and pending payouts will be listed here once payouts are enabled."
+          />
+        ) : (
+          <div className="overflow-x-auto border border-black/10 bg-white">
+            <table className="w-full min-w-[28rem] border-collapse text-left font-sans text-sm">
+              <caption className="sr-only">Payout history</caption>
+              <thead>
+                <tr className="border-b border-black/20 text-black">
+                  <th scope="col" className="px-5 py-3 font-medium">Date</th>
+                  <th scope="col" className="px-5 py-3 text-right font-medium">Amount</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id} className="border-b border-black/10">
+                    <td className="px-5 py-4 text-gray-mid">{formatDate(item.createdAt)}</td>
+                    <td className="px-5 py-4 text-right text-black">
+                      <PartnerMoney cents={item.amountCents} currency={item.currency} />
+                    </td>
+                    <td className="px-5 py-4">
+                      <PartnerStatusBadge status={item.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

@@ -5,7 +5,12 @@ import { useState } from "react";
 import { ROUTES } from "@/lib/constants";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-export function SignOutButton() {
+type SignOutButtonProps = {
+  /** Where to send the user after sign out. Defaults to the main sign-in page. */
+  redirectTo?: string;
+};
+
+export function SignOutButton({ redirectTo = ROUTES.login }: SignOutButtonProps = {}) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -15,7 +20,7 @@ export function SignOutButton() {
     try {
       const supabase = createSupabaseBrowserClient();
       await supabase.auth.signOut();
-      router.push(ROUTES.login);
+      router.push(redirectTo);
       router.refresh();
     } finally {
       setIsLoading(false);

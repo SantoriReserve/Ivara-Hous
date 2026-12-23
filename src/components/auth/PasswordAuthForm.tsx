@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   registerAndClaimAction,
@@ -36,6 +36,11 @@ export function PasswordAuthForm({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   const heading =
     title ?? (mode === "register" ? "Create Your Account" : "Sign In");
@@ -87,7 +92,18 @@ export function PasswordAuthForm({
         <p className="mt-4 font-sans text-sm leading-relaxed text-gray-mid">{copy}</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        method="post"
+        action="/api/forms/native-post"
+        data-hydrated={hydrated ? "true" : "false"}
+        onSubmit={handleSubmit}
+        className="space-y-6"
+      >
+        <input
+          type="hidden"
+          name="returnTo"
+          value={mode === "register" ? ROUTES.claim : ROUTES.login}
+        />
         {mode === "register" && sessionId && (
           <input type="hidden" name="sessionId" value={sessionId} />
         )}

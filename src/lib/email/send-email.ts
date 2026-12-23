@@ -22,6 +22,8 @@ export type SendEmailParams = {
   planInstanceId?: string;
   attachments?: EmailAttachment[];
   attachmentUrl?: string | null;
+  /** Overrides the account reply-to. Use the applicant address only on staff alerts. */
+  replyTo?: string;
 };
 
 export type SendEmailResult =
@@ -55,7 +57,7 @@ export async function sendBrandedEmail(params: SendEmailParams): Promise<SendEma
   try {
     const { data, error } = await getResendClient().emails.send({
       from: getEmailFromAddress(),
-      replyTo: getReplyToEmail(),
+      replyTo: params.replyTo?.trim() || getReplyToEmail(),
       to: params.to,
       subject: params.subject,
       html: params.html,

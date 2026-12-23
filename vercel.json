@@ -2,5 +2,19 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "npm install",
-  "buildCommand": "npm run build"
+  "buildCommand": "npm run build",
+  "crons": [
+    {
+      "path": "/api/partner/jobs/approve-commissions",
+      "schedule": "15 13 * * *"
+    },
+    {
+      "path": "/api/partner/jobs/dormancy",
+      "schedule": "45 13 * * *"
+    },
+    {
+      "path": "/api/social/sync",
+      "schedule": "0 12 * * *"
+    }
+  ]
 }

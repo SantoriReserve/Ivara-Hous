@@ -24,6 +24,16 @@ export function AdminPinForm() {
         body: JSON.stringify({ code }),
       });
 
+      if (response.status === 429) {
+        setError("Too many attempts. Wait and try again.");
+        return;
+      }
+
+      if (response.status === 503) {
+        setError("Admin access is not configured on this server.");
+        return;
+      }
+
       if (!response.ok) {
         setError("Invalid access code. Please try again.");
         return;
@@ -39,17 +49,19 @@ export function AdminPinForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form method="post" action="/api/forms/native-post" onSubmit={handleSubmit} className="space-y-6">
+      <input type="hidden" name="returnTo" value={ROUTES.adminGate} />
       <div>
         <label className="luxury-label mb-2 block text-gray-muted" htmlFor="admin-pin">
           Owner Access Code
         </label>
         <input
           id="admin-pin"
+          name="code"
           type="password"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={8}
+          autoComplete="current-password"
+          maxLength={128}
+          spellCheck={false}
           value={code}
           onChange={(event) => setCode(event.target.value)}
           placeholder="Enter access code"

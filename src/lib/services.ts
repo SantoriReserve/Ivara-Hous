@@ -27,9 +27,9 @@ export const SERVICES: Service[] = [
     id: "travel-creator-roster",
     title: "Travel Creator Roster",
     shortDescription:
-      "Join the Ivara Hous creator roster for paid travel partnerships, hosted stays, and luxury campaigns — no fees, exclusivity, or contracts.",
+      "Join the Ivara Hous creator roster for paid travel partnerships, hosted stays, and luxury campaigns — no membership fees or exclusivity. Paid campaigns use written campaign terms.",
     description:
-      "Join the Ivara Hous Creator Roster and gain access to paid travel partnerships, hosted stays, luxury hospitality campaigns, and exclusive opportunities facilitated through our hospitality network. There are no membership fees, exclusivity requirements, contracts, or restrictions — creators remain fully independent and free to work with other brands and opportunities as they normally would. We only earn when creators earn through partnerships successfully facilitated by Ivara Hous. When opportunities arise, our team handles outreach, negotiations, communication, coordination, deliverables, and hospitality partner relationships. Creators receive campaign details, compensation, deliverable requirements, and expectations before deciding to participate. Once a partnership is completed, creators submit deliverables to our team and we handle final delivery with the hospitality partner.",
+      "Join the Ivara Hous Creator Roster and gain access to paid travel partnerships, hosted stays, luxury hospitality campaigns, and exclusive opportunities facilitated through our hospitality network. There are no membership fees or exclusivity requirements. Creators remain independent and free to work with other brands. We only earn when creators earn through partnerships successfully facilitated by Ivara Hous. When opportunities arise, our team handles outreach, negotiations, communication, coordination, deliverables, and hospitality partner relationships. Creators receive campaign details, compensation, deliverable requirements, and expectations before deciding to participate. A paid campaign proceeds only under those written campaign terms. Once a partnership is completed, creators submit deliverables to our team and we handle final delivery with the hospitality partner.",
     highlights: [
       "No fees or exclusivity",
       "Paid travel campaign opportunities",
