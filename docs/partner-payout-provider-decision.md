@@ -62,8 +62,8 @@ Travel and campaign commissions are not part of this underwriting request. Those
 
 ## Decision required
 
-1. Ask the customer-payment provider, currently Stripe, for written acceptance of live partner-attributed charges for this model.
-2. Ask a payout provider for written acceptance of independent-partner payouts, including sponsor allocations. Stripe Connect is not assumed to accept this model. Other providers to ask: Tipalti, Trolley, Payoneer, or Wise Business.
+1. Ask the customer-payment provider, currently Stripe, for written acceptance of live partner-attributed charges for this model. Unsent draft: [partner-customer-payment-acceptance.md](./partner-customer-payment-acceptance.md).
+2. Ask a payout provider for written acceptance of independent-partner payouts, including sponsor allocations. Stripe Connect is not assumed to accept this model. Unsent drafts for Tipalti, Trolley, Payoneer, and Wise: [partner-payout-acceptance-inquiries.md](./partner-payout-acceptance-inquiries.md).
 
 ## Remaining integration work after provider selection
 

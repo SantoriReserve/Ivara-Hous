@@ -2,7 +2,7 @@
 
 Private partner distribution layer for promoting eligible digital products, travel introductions, and hospitality opportunities. Built inside the existing Next.js / Supabase / Stripe site.
 
-**Status:** Operational partner workflows can run in private and isolated preview. Real charges, live commission accrual, and payouts stay off until written provider acceptance and the final live-financial launch requirements are met. Legal review is deferred to that launch stage. See [partner-payout-provider-decision.md](./partner-payout-provider-decision.md) and [partner-provider-comparison.md](./partner-provider-comparison.md).
+**Status:** Operational partner workflows can run in private and isolated preview. Real charges, live commission accrual, and payouts stay off until written provider acceptance and the final live-financial launch requirements are met. Legal review is deferred to that launch stage. See [partner-payout-provider-decision.md](./partner-payout-provider-decision.md), [partner-provider-comparison.md](./partner-provider-comparison.md), [partner-payout-acceptance-inquiries.md](./partner-payout-acceptance-inquiries.md), and [partner-customer-payment-acceptance.md](./partner-customer-payment-acceptance.md).
 
 ## What works end to end (private)
 
