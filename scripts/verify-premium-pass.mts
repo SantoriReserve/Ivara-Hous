@@ -3,7 +3,7 @@
  * Run: npx tsx scripts/verify-premium-pass.mts
  */
 import { config } from "dotenv";
-config({ path: ".env.production.local" });
+config({ path: ".env.production.local", quiet: true });
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

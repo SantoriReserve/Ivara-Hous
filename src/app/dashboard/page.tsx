@@ -6,14 +6,13 @@ import { getHubCardImageAsset } from "@/lib/dashboard/dashboard-images";
 import { getProfileByUserId } from "@/lib/auth/profile-repository";
 import { getCurrentUser } from "@/lib/auth/require-user";
 import { ROUTES } from "@/lib/constants";
-import { getPlanGraph, getActivePlanForUser } from "@/lib/plan/plan-repository";
-import { getActivePurchaseForUser } from "@/lib/purchase-repository";
+import { getDashboardPlanReadiness } from "@/lib/dashboard/plan-readiness";
+import { getPlanGraph } from "@/lib/plan/plan-repository";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   const profile = user ? await getProfileByUserId(user.id) : null;
-  const purchase = user ? await getActivePurchaseForUser(user.id) : null;
-  const plan = user ? await getActivePlanForUser(user.id) : null;
+  const { purchase, plan, hasAssessment } = await getDashboardPlanReadiness();
 
   if (!plan) {
     return (
@@ -27,7 +26,7 @@ export default async function DashboardPage() {
             We&apos;ll build your personalized 40-day plan from your assessment results.
           </p>
         </section>
-        <PlanGeneratingState initialStatus="none" />
+        <PlanGeneratingState initialStatus={hasAssessment ? "none" : "needs_assessment"} />
       </div>
     );
   }

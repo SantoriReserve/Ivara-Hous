@@ -11,6 +11,7 @@ export interface AssessmentRepository {
     assessmentId: string,
     paymentStatus: AssessmentRecord["paymentStatus"]
   ): Promise<void>;
+  getLatestByEmail(email: string): Promise<AssessmentRecord | null>;
 }
 
 type AssessmentRow = {
@@ -92,6 +93,24 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
       throw new Error(`Failed to update assessment payment status: ${error.message}`);
     }
   }
+
+  async getLatestByEmail(email: string): Promise<AssessmentRecord | null> {
+    const supabase = getSupabaseAdmin();
+    const normalized = email.trim().toLowerCase();
+    const { data, error } = await supabase
+      .from("assessments")
+      .select("*")
+      .ilike("email", normalized)
+      .order("submitted_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Failed to load assessment by email: ${error.message}`);
+    }
+
+    return data ? mapAssessmentRow(data as AssessmentRow) : null;
+  }
 }
 
 const repository: AssessmentRepository = new SupabaseAssessmentRepository();
@@ -113,4 +132,29 @@ export async function updateAssessmentPaymentStatus(
   paymentStatus: AssessmentRecord["paymentStatus"]
 ): Promise<void> {
   return repository.updatePaymentStatus(assessmentId, paymentStatus);
+}
+
+export async function getLatestAssessmentByEmail(
+  email: string
+): Promise<AssessmentRecord | null> {
+  return repository.getLatestByEmail(email);
+}
+
+export async function linkAssessmentToUser(
+  assessmentId: string,
+  userId: string
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase
+    .from("assessments")
+    .update({
+      user_id: userId,
+      claimed_at: new Date().toISOString(),
+    })
+    .eq("id", assessmentId)
+    .is("user_id", null);
+
+  if (error) {
+    throw new Error(`Failed to link assessment to user: ${error.message}`);
+  }
 }

@@ -6,9 +6,9 @@
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 
-config({ path: ".env.verify.tmp" });
-config({ path: ".env.production.local" });
-config({ path: ".env.local" });
+config({ path: ".env.verify.tmp", quiet: true });
+config({ path: ".env.production.local", quiet: true });
+config({ path: ".env.local", quiet: true });
 
 const postDeploy = process.argv.includes("--post-deploy");
 

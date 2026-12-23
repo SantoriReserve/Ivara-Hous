@@ -8,6 +8,20 @@
     overflow-x: hidden;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
   body {
     @apply overflow-x-hidden bg-white font-sans font-normal text-black antialiased;
     font-feature-settings: "kern" 1, "liga" 1, "calt" 1;

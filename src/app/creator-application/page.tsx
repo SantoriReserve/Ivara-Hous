@@ -13,7 +13,7 @@ export default function CreatorApplicationPage() {
       <PageHero
         label="Travel Creator Roster"
         title="Apply to Join the Creator Roster"
-        description="Gain access to paid travel partnerships, hosted stays, and luxury hospitality campaigns — with no fees, exclusivity, or contracts. Creators remain fully independent."
+        description="Gain access to paid travel partnerships, hosted stays, and luxury hospitality campaigns — with no membership fees or exclusivity. Paid campaigns use written campaign terms. Creators remain fully independent."
       />
       <section className="py-section sm:py-section-md lg:py-section-xl">
         <div className="luxury-container max-w-3xl">

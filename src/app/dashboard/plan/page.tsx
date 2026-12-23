@@ -1,16 +1,14 @@
 import { PlanDayCard } from "@/components/dashboard/PlanDayCard";
 import { PlanGeneratingState } from "@/components/dashboard/PlanGeneratingState";
 import { PlanProgressRing } from "@/components/dashboard/PlanProgressRing";
-import { getCurrentUser } from "@/lib/auth/require-user";
+import { getDashboardPlanReadiness } from "@/lib/dashboard/plan-readiness";
 import {
-  getActivePlanForUser,
   getDayCompletionSummaries,
   getPlanGraph,
 } from "@/lib/plan/plan-repository";
 
 export default async function PlanPage() {
-  const user = await getCurrentUser();
-  const plan = user ? await getActivePlanForUser(user.id) : null;
+  const { plan, hasAssessment } = await getDashboardPlanReadiness();
 
   if (!plan || plan.status === "generating") {
     return (
@@ -22,7 +20,13 @@ export default async function PlanPage() {
           </h2>
         </section>
         <PlanGeneratingState
-          initialStatus={plan?.status === "generating" ? "generating" : "none"}
+          initialStatus={
+            plan?.status === "generating"
+              ? "generating"
+              : hasAssessment
+                ? "none"
+                : "needs_assessment"
+          }
         />
       </div>
     );

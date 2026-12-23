@@ -2,13 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { CompleteAssessmentPrompt } from "@/components/dashboard/CompleteAssessmentPrompt";
 
 type PlanGeneratingStateProps = {
-  initialStatus?: "generating" | "failed" | "none";
+  initialStatus?: "generating" | "failed" | "none" | "needs_assessment";
   errorMessage?: string;
 };
 
 type PlanStatusResponse = {
+  hasAssessment?: boolean;
+  canRetry?: boolean;
   plan: {
     id: string;
     status: string;
@@ -35,17 +38,26 @@ export function PlanGeneratingState({
   const [isTriggering, setIsTriggering] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [canRetry, setCanRetry] = useState(initialStatus === "failed");
 
   const pollStatus = useCallback(async () => {
     const response = await fetch("/api/plan/generate");
     if (!response.ok) return;
 
     const data = (await response.json()) as PlanStatusResponse;
+    if (data.hasAssessment === false) {
+      setStatus("needs_assessment");
+      setCanRetry(false);
+      return;
+    }
     if (data.plan?.status === "active" || data.plan?.status === "completed") {
       router.refresh();
     } else if (data.plan?.status === "failed") {
       setStatus("failed");
-      setError("Plan generation failed. Please try again.");
+      setCanRetry(true);
+      setError(
+        "Plan generation failed. Your assessment is saved. Retry generation to rebuild the plan. You will not be charged again."
+      );
     } else if (data.plan?.status === "generating") {
       setStatus("generating");
     }
@@ -70,7 +82,17 @@ export function PlanGeneratingState({
 
         if (!response.ok) {
           setStatus("failed");
-          setError(data.error ?? "Failed to generate plan");
+          setCanRetry(true);
+          setError(
+            data.error ??
+              "Failed to generate plan. Your assessment is saved. Retry when you are ready."
+          );
+          return;
+        }
+
+        if (data.status === "no_assessment") {
+          setStatus("needs_assessment");
+          setCanRetry(false);
           return;
         }
 
@@ -84,20 +106,13 @@ export function PlanGeneratingState({
           return;
         }
 
-        if (data.status === "failed") {
+        if (data.status === "failed" || data.status === "error") {
           setStatus("failed");
+          setCanRetry(true);
           setError(
             data.error ??
               data.message ??
-              "Plan generation failed. Please retry."
-          );
-          return;
-        }
-
-        if (data.status === "no_assessment") {
-          setStatus("failed");
-          setError(
-            "No assessment found for your purchase. Complete the Creator Development Assessment first."
+              "Plan generation failed. Your assessment is saved. Retry generation to rebuild the plan. You will not be charged again."
           );
           return;
         }
@@ -105,7 +120,10 @@ export function PlanGeneratingState({
         setStatus("generating");
       } catch {
         setStatus("failed");
-        setError("Network error while generating your plan.");
+        setCanRetry(true);
+        setError(
+          "Network error while generating your plan. Your assessment is saved. Retry generation when the connection is restored."
+        );
       } finally {
         setIsTriggering(false);
       }
@@ -114,6 +132,11 @@ export function PlanGeneratingState({
   );
 
   useEffect(() => {
+    if (initialStatus === "needs_assessment") {
+      setStatus("needs_assessment");
+      setCanRetry(false);
+      return;
+    }
     if (
       initialStatus === "none" ||
       initialStatus === "generating" ||
@@ -150,19 +173,29 @@ export function PlanGeneratingState({
     };
   }, [status]);
 
+  if (status === "needs_assessment") {
+    return <CompleteAssessmentPrompt />;
+  }
+
   if (status === "failed") {
     return (
       <div className="border border-black/10 bg-black/5 p-8 text-center">
         <p className="luxury-label mb-3 text-gray-muted">Plan Generation</p>
         <p className="font-sans text-sm text-gray-mid">{error}</p>
-        <button
-          type="button"
-          onClick={() => void triggerGeneration(true)}
-          disabled={isTriggering}
-          className="mt-6 border border-black bg-black px-6 py-3 font-sans text-xs uppercase tracking-nav text-white transition-opacity hover:opacity-80 disabled:opacity-50"
-        >
-          {isTriggering ? "Retrying…" : "Retry Generation"}
-        </button>
+        <p className="mx-auto mt-3 max-w-md font-sans text-xs leading-relaxed text-gray-muted">
+          If generation fails again, refresh this dashboard. Your purchase and assessment stay
+          attached to this account.
+        </p>
+        {canRetry && (
+          <button
+            type="button"
+            onClick={() => void triggerGeneration(true)}
+            disabled={isTriggering}
+            className="mt-6 border border-black bg-black px-6 py-3 font-sans text-xs uppercase tracking-nav text-white transition-opacity hover:opacity-80 disabled:opacity-50"
+          >
+            {isTriggering ? "Retrying…" : "Retry Generation"}
+          </button>
+        )}
       </div>
     );
   }

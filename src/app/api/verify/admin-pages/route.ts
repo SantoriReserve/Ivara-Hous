@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { verifyAdminAccessCode } from "@/lib/admin/admin-pin-auth";
 import {
   getAdminActivityMetrics,
   getAdminAssessmentById,
@@ -56,7 +57,7 @@ function runFormatters(label: string, fn: () => void) {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  if ((searchParams.get("code") ?? "") !== (process.env.ADMIN_ACCESS_CODE ?? "4488")) {
+  if (!verifyAdminAccessCode(searchParams.get("code") ?? "")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

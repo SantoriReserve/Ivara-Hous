@@ -38,7 +38,8 @@ export function ResetPasswordForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form method="post" action="/api/forms/native-post" onSubmit={handleSubmit} className="space-y-6">
+        <input type="hidden" name="returnTo" value={ROUTES.loginResetPassword} />
         <FormField
           label="New Password"
           name="password"

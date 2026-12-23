@@ -3,7 +3,7 @@
  * Run: npx tsx scripts/test-production-purchase-email.mts
  */
 import { config } from "dotenv";
-config({ path: ".env.production.local" });
+config({ path: ".env.production.local", quiet: true });
 
 import PDFDocument from "pdfkit";
 import { getSupabaseAdmin } from "../src/lib/supabase/admin";

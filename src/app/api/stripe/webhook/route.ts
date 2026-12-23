@@ -1,13 +1,25 @@
 import { provisionPurchaseAccess } from "@/lib/auth/provision-purchase-access";
 import { logAuthEvent } from "@/lib/auth/auth-events";
 import { notifyOwnerPurchase } from "@/lib/email/owner-notifications";
+import { processDigitalProductCommission } from "@/lib/partner/commission-service";
+import { resolveAssessmentForPurchase } from "@/lib/purchase-assessment";
 import { saveCompletedPurchaseFromCheckoutSession } from "@/lib/purchase-repository";
 import { getStripe } from "@/lib/stripe";
+import {
+  handleChargeRefunded,
+  handleDisputeCreated,
+  PurchaseNotReadyError,
+  reconcilePurchaseAdjustments,
+} from "@/lib/stripe-purchase-adjustments";
 import type Stripe from "stripe";
 
 export const runtime = "nodejs";
 
-const HANDLED_EVENTS = ["checkout.session.completed"] as const;
+const HANDLED_EVENTS = [
+  "checkout.session.completed",
+  "charge.refunded",
+  "charge.dispute.created",
+] as const;
 
 export async function POST(request: Request) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -36,14 +48,36 @@ export async function POST(request: Request) {
     return new Response("Event ignored", { status: 200 });
   }
 
+  if (event.type === "charge.refunded" || event.type === "charge.dispute.created") {
+    try {
+      if (event.type === "charge.refunded") {
+        await handleChargeRefunded(event.data.object as Stripe.Charge);
+      } else {
+        await handleDisputeCreated(event.data.object as Stripe.Dispute);
+      }
+      return new Response("ok", { status: 200 });
+    } catch (error) {
+      // Non-2xx so Stripe retries; both handlers are idempotent.
+      // PurchaseNotReadyError covers refunds/disputes that arrive before purchase creation.
+      if (error instanceof PurchaseNotReadyError) {
+        console.info(`[stripe/webhook] ${event.type} waiting for purchase:`, error.message);
+      } else {
+        console.error(`[stripe/webhook] ${event.type} handler error:`, error);
+      }
+      return new Response("Webhook handler failed", { status: 500 });
+    }
+  }
+
   try {
     const session = event.data.object as Stripe.Checkout.Session;
-    const purchase = await saveCompletedPurchaseFromCheckoutSession(session);
+    const savedPurchase = await saveCompletedPurchaseFromCheckoutSession(session);
 
-    if (!purchase) {
+    if (!savedPurchase) {
       console.warn("[stripe/webhook] Session ignored:", session.id);
       return new Response("Session ignored", { status: 200 });
     }
+
+    const purchase = await resolveAssessmentForPurchase(savedPurchase);
 
     try {
       const provision = await provisionPurchaseAccess(purchase, {
@@ -69,6 +103,32 @@ export async function POST(request: Request) {
       }
     } catch (ownerNotificationError) {
       console.error("[stripe/webhook] Owner notification failed:", ownerNotificationError);
+    }
+
+    try {
+      const taxCents = session.total_details?.amount_tax ?? 0;
+      const commission = await processDigitalProductCommission(purchase, {
+        metadata: session.metadata,
+        baseAmountCents: Math.max(0, (session.amount_total ?? purchase.amountCents) - taxCents),
+      });
+      if (commission.status === "skipped" && commission.reason !== "no_attribution") {
+        console.info("[stripe/webhook] Partner commission skipped:", commission.reason);
+      }
+    } catch (commissionError) {
+      console.error("[stripe/webhook] Partner commission processing failed:", commissionError);
+    }
+
+    try {
+      const reconciled = await reconcilePurchaseAdjustments(purchase);
+      if (reconciled.refundsApplied > 0 || reconciled.disputesApplied > 0) {
+        console.info("[stripe/webhook] Reconciled early purchase adjustments", {
+          purchaseId: purchase.id,
+          ...reconciled,
+        });
+      }
+    } catch (reconcileError) {
+      console.error("[stripe/webhook] Early refund/dispute reconciliation failed:", reconcileError);
+      return new Response("Webhook handler failed", { status: 500 });
     }
 
     return new Response("ok", { status: 200 });

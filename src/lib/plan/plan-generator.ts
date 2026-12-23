@@ -1,4 +1,8 @@
 import { getAssessmentById } from "@/lib/assessment-repository";
+import {
+  purchaseHasUsableAssessment,
+  resolveAssessmentForPurchase,
+} from "@/lib/purchase-assessment";
 import { buildPlanGenerationInput } from "@/lib/plan/plan-generation-context";
 import { generatePlanFromTemplates } from "@/lib/plan/plan-template-engine";
 import {
@@ -57,11 +61,12 @@ export async function ensurePlanForPurchase(
     }
   }
 
-  if (!purchase.assessmentId) {
+  const resolvedPurchase = await resolveAssessmentForPurchase(purchase, userId);
+  if (!(await purchaseHasUsableAssessment(resolvedPurchase)) || !resolvedPurchase.assessmentId) {
     return { status: "no_assessment" };
   }
 
-  const assessment = await getAssessmentById(purchase.assessmentId);
+  const assessment = await getAssessmentById(resolvedPurchase.assessmentId);
   if (!assessment) {
     return { status: "no_assessment" };
   }
@@ -168,9 +173,14 @@ export async function retryFailedPlan(
   userId: string,
   purchase: PurchaseRecord
 ): Promise<PlanGenerationResult> {
-  const existing = await getPlanByPurchaseId(purchase.id);
+  const resolvedPurchase = await resolveAssessmentForPurchase(purchase, userId);
+  if (!(await purchaseHasUsableAssessment(resolvedPurchase))) {
+    return { status: "no_assessment" };
+  }
+
+  const existing = await getPlanByPurchaseId(resolvedPurchase.id);
   if (!existing) {
-    return ensurePlanForPurchase(userId, purchase);
+    return ensurePlanForPurchase(userId, resolvedPurchase);
   }
 
   if (existing.status === "active" || existing.status === "completed") {
@@ -193,10 +203,10 @@ export async function retryFailedPlan(
     return { status: "error", message: error.message };
   }
 
-  const refreshed = await getPlanByPurchaseId(purchase.id);
+  const refreshed = await getPlanByPurchaseId(resolvedPurchase.id);
   if (!refreshed) {
     return { status: "error", message: "Failed to reset plan for retry" };
   }
 
-  return runGeneration(userId, purchase, refreshed);
+  return runGeneration(userId, resolvedPurchase, refreshed);
 }
