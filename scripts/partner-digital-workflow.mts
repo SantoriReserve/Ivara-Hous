@@ -15,7 +15,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "crypto";
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "fs";
 import { join } from "path";
-import { requireIsolatedPartnerPurchaseEnv } from "./partner-isolated-env.mts";
+import { requireIsolatedPartnerAccountingEnv } from "./partner-isolated-env.mts";
 
 const SESSION_FILE = join(process.cwd(), ".partner-digital-workflow.local");
 const PRODUCT_SLUG = "40-day-creator-development-plan";
@@ -39,7 +39,7 @@ function stamp(): string {
 }
 
 function requireSafeEnv() {
-  requireIsolatedPartnerPurchaseEnv();
+  requireIsolatedPartnerAccountingEnv();
   process.env.PARTNER_DIGITAL_COMMISSIONS_ENABLED ??= "true";
   process.env.PARTNER_SPONSOR_COMMISSIONS_ENABLED ??= "true";
   // Isolated process only. Does not change production or .env.local.
@@ -315,7 +315,7 @@ async function main() {
     record(
       "product delivery email",
       "skip",
-      "Resend is not configured in local env, so the customer password-setup and plan PDF emails were not sent."
+      "Synthetic accounting run. Customer delivery email is covered only by scripts/partner-stripe-integration.mts."
     );
 
     const sellerView = await listAttributionSummaries(seller.partner.id);

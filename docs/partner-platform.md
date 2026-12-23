@@ -2,7 +2,7 @@
 
 Private partner distribution layer for promoting eligible digital products, travel introductions, and hospitality opportunities. Built inside the existing Next.js / Supabase / Stripe site.
 
-**Status:** Private testing only. Public enrollment and live bank payouts are disabled by default. This is not production-ready for real partner payouts until external legal review and an accepted payout provider are configured by the founder.
+**Status:** Not an operational earning-and-payout platform. Partners cannot receive real payments until written provider acceptance and legal review exist. See [partner-payout-provider-decision.md](./partner-payout-provider-decision.md).
 
 ## What works end to end (private)
 

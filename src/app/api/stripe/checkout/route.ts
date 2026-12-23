@@ -9,6 +9,9 @@ import {
 import { evaluatePartnerAttributedCheckoutGate } from "@/lib/partner/partner-payment-gate";
 import { CREATOR_DEVELOPMENT_PLAN_PRODUCT } from "@/lib/stripe-product";
 import { getCreatorDevelopmentPlanStripePriceId } from "@/lib/stripe-product-server";
+import { getCurrentUser } from "@/lib/auth/require-user";
+import { userHasPaidDashboardAccess } from "@/lib/auth/require-paid-access";
+import { getCompletedPurchasesByEmail } from "@/lib/purchase-repository";
 import { getSiteUrl, getStripe } from "@/lib/stripe";
 import { ROUTES } from "@/lib/constants";
 
@@ -30,6 +33,23 @@ export async function POST(request: Request) {
       typeof body.customerEmail === "string" && body.customerEmail.includes("@")
         ? body.customerEmail
         : undefined;
+
+    const currentUser = await getCurrentUser();
+    if (currentUser && (await userHasPaidDashboardAccess(currentUser.id))) {
+      return apiError(
+        "You already have access to this plan. Open your dashboard to continue.",
+        409
+      );
+    }
+    if (customerEmail) {
+      const existingPurchases = await getCompletedPurchasesByEmail(customerEmail);
+      if (existingPurchases.length > 0) {
+        return apiError(
+          "This email already has a completed purchase. Sign in to open your dashboard.",
+          409
+        );
+      }
+    }
 
     const attributionCookie = parseAttributionCookie(
       readCookieFromHeader(request.headers.get("cookie"), ATTR_COOKIE)

@@ -21,6 +21,7 @@ import {
 import { getPartnerPayoutStatusLabel } from "@/lib/partner/partner-config";
 import { canManageFinance } from "@/lib/partner/partner-roles";
 import { getPayoutAdapter } from "@/lib/partner/payout-adapter";
+import { getPartnerProviderAcceptance } from "@/lib/partner/partner-provider-acceptance";
 
 export default async function AdminPartnerPayoutsPage() {
   const { roles } = await getPartnerAdminAccess();
@@ -61,6 +62,8 @@ export default async function AdminPartnerPayoutsPage() {
           {payoutsDisabled ? "Live payouts disabled" : `Payout adapter: ${adapter.id}`}
         </p>
         <p className="mt-1">{getPartnerPayoutStatusLabel()}</p>
+        <p className="mt-1 text-xs">{getPartnerProviderAcceptance().payoutsReason}</p>
+        <p className="mt-1 text-xs">{getPartnerProviderAcceptance().customerPaymentsReason}</p>
         {payoutsDisabled ? (
           <p className="mt-1 text-xs">
             Sending a batch is refused while payouts are disabled. You can still prepare drafts to

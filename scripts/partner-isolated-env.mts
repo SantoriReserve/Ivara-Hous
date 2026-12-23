@@ -16,6 +16,8 @@ const ISOLATED_DATABASE_KEYS = [
   "SUPABASE_SERVICE_ROLE_KEY",
 ] as const;
 
+const ACCOUNTING_KEYS = ["STRIPE_SECRET_KEY"] as const;
+
 const PAYMENT_AND_DELIVERY_KEYS = [
   "STRIPE_SECRET_KEY",
   "STRIPE_PRICE_ID",
@@ -65,8 +67,8 @@ export function assertIsolatedSupabase(): void {
   }
 }
 
-export function assertIsolatedPaymentAndDeliveryEnv(): void {
-  for (const key of PAYMENT_AND_DELIVERY_KEYS) {
+export function assertIsolatedStripeTestKey(): void {
+  for (const key of ACCOUNTING_KEYS) {
     if (!process.env[key]?.trim()) {
       fail(`Missing ${key} in ${ISOLATED_ENV_FILE}`);
     }
@@ -78,12 +80,6 @@ export function assertIsolatedPaymentAndDeliveryEnv(): void {
   if (!stripeKey.startsWith("sk_test_")) {
     fail("STRIPE_SECRET_KEY must start with sk_test_.");
   }
-  if (!(process.env.STRIPE_PRICE_ID ?? "").startsWith("price_")) {
-    fail("STRIPE_PRICE_ID must be a Stripe test-mode price id.");
-  }
-  if (!(process.env.STRIPE_WEBHOOK_SECRET ?? "").startsWith("whsec_")) {
-    fail("STRIPE_WEBHOOK_SECRET must be a Stripe webhook signing secret.");
-  }
   if (process.env.PARTNER_ATTRIBUTED_LIVE_PAYMENTS_ENABLED === "true") {
     fail("live attributed payments must stay false");
   }
@@ -92,11 +88,33 @@ export function assertIsolatedPaymentAndDeliveryEnv(): void {
   }
 }
 
+export function assertIsolatedPaymentAndDeliveryEnv(): void {
+  assertIsolatedStripeTestKey();
+  for (const key of PAYMENT_AND_DELIVERY_KEYS) {
+    if (!process.env[key]?.trim()) {
+      fail(`Missing ${key} in ${ISOLATED_ENV_FILE}`);
+    }
+  }
+  if (!(process.env.STRIPE_PRICE_ID ?? "").startsWith("price_")) {
+    fail("STRIPE_PRICE_ID must be a Stripe test-mode price id.");
+  }
+  if (!(process.env.STRIPE_WEBHOOK_SECRET ?? "").startsWith("whsec_")) {
+    fail("STRIPE_WEBHOOK_SECRET must be a Stripe webhook signing secret.");
+  }
+}
+
 export function requireIsolatedPartnerDatabase(): void {
   loadIsolatedPartnerEnv();
   assertIsolatedSupabase();
 }
 
+/** Synthetic ledger tests. Needs an isolated DB and a Stripe test key for the accrual gate. */
+export function requireIsolatedPartnerAccountingEnv(): void {
+  requireIsolatedPartnerDatabase();
+  assertIsolatedStripeTestKey();
+}
+
+/** Stripe Checkout + Resend delivery tests against an authorized test inbox. */
 export function requireIsolatedPartnerPurchaseEnv(): void {
   requireIsolatedPartnerDatabase();
   assertIsolatedPaymentAndDeliveryEnv();

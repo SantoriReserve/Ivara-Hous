@@ -12,7 +12,10 @@ import {
 } from "@/lib/partner/partner-config";
 import { listPartnerPayoutItems } from "@/lib/partner/partner-portal-repository";
 import { getEarningsSummary } from "@/lib/partner/partner-repository";
+import { evaluatePayoutEligibility } from "@/lib/partner/partner-eligibility";
+import { getPartnerProviderAcceptance } from "@/lib/partner/partner-provider-acceptance";
 import { getPartnerSession } from "@/lib/partner/partner-session";
+import { getNextPayoutDate } from "@/lib/partner/payout-workflow";
 
 export const metadata: Metadata = { title: "Payouts" };
 
@@ -25,8 +28,18 @@ function formatDate(value: string): string {
 }
 
 export default async function PartnerPayoutsPage() {
-  const { partner } = await getPartnerSession();
+  const { partner, user } = await getPartnerSession();
   const payoutsEnabled = isPartnerPayoutsEnabled();
+  const acceptance = getPartnerProviderAcceptance();
+  const payoutEligibility = evaluatePayoutEligibility(partner, {
+    emailConfirmed: user.emailConfirmed,
+  });
+  const nextPayoutDate = getNextPayoutDate().toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
   const [summary, items] = await Promise.all([
     getEarningsSummary(partner.id),
     listPartnerPayoutItems(partner.id),
@@ -71,9 +84,27 @@ export default async function PartnerPayoutsPage() {
               <dd className="text-black">{payoutsEnabled && partner.payoutEligible ? "Yes" : "Not yet"}</dd>
             </div>
           </dl>
+          <p className="mt-5 font-sans text-xs leading-relaxed text-gray-mid">
+            Configured payout policy date: {nextPayoutDate}. Configured minimum threshold:{" "}
+            <PartnerMoney cents={getPartnerMinPayoutCents()} currency={summary.currency} />.
+            These are policy settings, not guaranteed payments, while payouts are unavailable.{" "}
+            {acceptance.payoutsReason}
+          </p>
+          {payoutEligibility.blockingReasons.length > 0 && (
+            <ul className="mt-4 space-y-2 font-sans text-sm text-gray-mid">
+              {payoutEligibility.requirements
+                .filter((item) => !item.met)
+                .map((item) => (
+                  <li key={item.id}>
+                    {item.label}: {item.action}
+                  </li>
+                ))}
+            </ul>
+          )}
           {!payoutsEnabled && (
             <p className="mt-5 font-sans text-xs leading-relaxed text-gray-mid">
-              Payout details are not collected yet. There is nothing you need to do now.
+              If a payout later fails, the amount returns to payable and this page will show the
+              recovery step. A submitted payout is not marked paid until the provider confirms it.
             </p>
           )}
         </PartnerPanel>
@@ -87,7 +118,7 @@ export default async function PartnerPayoutsPage() {
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-gray-mid">Minimum payout</dt>
+              <dt className="text-gray-mid">Configured minimum threshold</dt>
               <dd className="text-black">
                 <PartnerMoney cents={getPartnerMinPayoutCents()} currency={summary.currency} />
               </dd>

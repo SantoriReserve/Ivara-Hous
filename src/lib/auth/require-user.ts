@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export type AuthUser = {
   id: string;
   email: string;
+  emailConfirmed: boolean;
 };
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
@@ -18,6 +19,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   return {
     id: user.id,
     email: user.email,
+    emailConfirmed: Boolean(user.email_confirmed_at),
   };
 }
 

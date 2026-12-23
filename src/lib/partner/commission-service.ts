@@ -209,6 +209,12 @@ export async function processDigitalProductCommission(
   if (!accrualEnv.allowed) {
     return { status: "skipped", reason: accrualEnv.reason ?? "commission_accrual_environment_blocked" };
   }
+  if (accrualEnv.stripeMode === "live") {
+    const { isLiveFinancialActivationOpen } = await import("@/lib/partner/partner-eligibility");
+    if (!isLiveFinancialActivationOpen()) {
+      return { status: "skipped", reason: "live_earning_activation_blocked" };
+    }
+  }
 
   const offer = await getOfferBySlug(purchase.productSlug, { includeInactive: true });
   if (!offer || offer.kind !== "digital_product" || !offer.commissionsEnabled) {

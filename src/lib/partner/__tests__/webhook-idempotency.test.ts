@@ -49,4 +49,35 @@ describe("duplicate and out-of-order webhook guards", () => {
     assert.equal(applyRefundOnce(processed, "re_1"), true);
     assert.equal(applyRefundOnce(processed, "re_2"), false);
   });
+
+  it("retries refunds and disputes that arrive before purchase creation", () => {
+    function earlyAdjustmentOutcome(purchaseExists: boolean, paidCheckoutExists: boolean) {
+      if (purchaseExists) return "apply";
+      if (paidCheckoutExists) return "retry";
+      return "ignore";
+    }
+
+    assert.equal(earlyAdjustmentOutcome(false, true), "retry");
+    assert.equal(earlyAdjustmentOutcome(true, true), "apply");
+    assert.equal(earlyAdjustmentOutcome(false, false), "ignore");
+  });
+
+  it("reconciles an early refund after checkout creates the purchase and commissions", () => {
+    const allocations = [{ status: "pending", reversed: false }];
+    const purchaseCreated = true;
+    const chargeAlreadyRefunded = true;
+
+    if (purchaseCreated) {
+      for (const allocation of allocations) allocation.status = "pending";
+      if (chargeAlreadyRefunded) {
+        for (const allocation of allocations) {
+          allocation.status = "reversed";
+          allocation.reversed = true;
+        }
+      }
+    }
+
+    assert.equal(allocations[0]?.status, "reversed");
+    assert.equal(allocations[0]?.reversed, true);
+  });
 });

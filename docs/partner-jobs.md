@@ -7,6 +7,7 @@ Configured in `vercel.json` (UTC):
 | Path | Schedule | Purpose |
 |------|----------|---------|
 | `/api/partner/jobs/approve-commissions` | `15 13 * * *` (13:15 UTC daily) | Move eligible `pending` → `approved` after hold window |
+| `/api/partner/jobs/financial-cycle` | `30 13 * * *` (13:30 UTC daily) | Approve, mark payable, refuse live payouts until a provider is accepted, then monitor failures |
 | `/api/partner/jobs/dormancy` | `45 13 * * *` (13:45 UTC daily) | Classify inactive partners as `dormant` (does not erase commissions) |
 
 These crons only run after the project is deployed with this `vercel.json`. Until then, jobs exist in code but are **not operating automatically**.

@@ -1159,9 +1159,11 @@ export async function getEarningsSummary(partnerId: string): Promise<PartnerEarn
   const summary: PartnerEarningsSummary = {
     currency: "usd",
     directPendingCents: 0,
+    directApprovedCents: 0,
     directPayableCents: 0,
     directPaidCents: 0,
     sponsorPendingCents: 0,
+    sponsorApprovedCents: 0,
     sponsorPayableCents: 0,
     sponsorPaidCents: 0,
     heldCents: 0,
@@ -1177,9 +1179,12 @@ export async function getEarningsSummary(partnerId: string): Promise<PartnerEarn
     summary.currency = row.currency as string;
     summary.reversedCents += Number(metadata.reversedCents ?? 0);
 
-    if (status === "pending" || status === "approved") {
+    if (status === "pending") {
       if (isDirect) summary.directPendingCents += amount;
       else summary.sponsorPendingCents += amount;
+    } else if (status === "approved") {
+      if (isDirect) summary.directApprovedCents += amount;
+      else summary.sponsorApprovedCents += amount;
     } else if (status === "payable" || status === "payout_initiated") {
       if (isDirect) summary.directPayableCents += amount;
       else summary.sponsorPayableCents += amount;

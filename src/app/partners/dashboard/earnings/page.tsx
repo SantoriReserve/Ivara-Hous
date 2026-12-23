@@ -14,6 +14,7 @@ import {
 import { PARTNER_COMMISSION_DISCLOSURE } from "@/lib/partner/partner-onboarding-content";
 import { getActiveCompensationPlan, getEarningsSummary, listCommissions } from "@/lib/partner/partner-repository";
 import { getPartnerSession } from "@/lib/partner/partner-session";
+import { getNextPayoutDate } from "@/lib/partner/payout-workflow";
 import type { CommissionRole, CommissionStatus } from "@/lib/partner/partner-types";
 
 export const metadata: Metadata = { title: "Earnings" };
@@ -68,8 +69,14 @@ export default async function PartnerEarningsPage() {
       sponsor: summary.sponsorPendingCents,
     },
     {
+      label: "Approved",
+      description: "The hold window has passed. This amount is approved and waiting to become payable.",
+      direct: summary.directApprovedCents,
+      sponsor: summary.sponsorApprovedCents,
+    },
+    {
       label: "Payable",
-      description: "Approved and ready to be paid when payouts are available to you.",
+      description: "Ready to be paid when payouts are available to you. A payable commission is not a payment.",
       direct: summary.directPayableCents,
       sponsor: summary.sponsorPayableCents,
     },
@@ -86,7 +93,7 @@ export default async function PartnerEarningsPage() {
       <PartnerPageHeader
         label="Earnings"
         title="Commission statuses"
-        description="Open a transaction to see what generated it, the eligible base, your rate, and what happens next."
+        description={`Open a transaction to see what generated it, the eligible base, your rate, and what happens next. Configured payout policy date: ${getNextPayoutDate().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}. This date and the payout threshold are policy settings, not guaranteed payments, while payouts are unavailable.`}
         crumbs={[
           { href: ROUTES.partnersDashboard, label: "Overview" },
           { href: ROUTES.partnersEarnings, label: "Earnings" },

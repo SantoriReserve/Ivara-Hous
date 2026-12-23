@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import type { AssessmentAnswers } from "@/lib/assessment";
+import { buildFallbackAssessmentAnalysis } from "@/lib/assessment-fallback";
 import {
   ASSESSMENT_SYSTEM_PROMPT,
   buildAssessmentUserPrompt,
@@ -85,6 +86,11 @@ async function callOpenAI(answers: AssessmentAnswers): Promise<AssessmentAnalysi
 export async function generateAssessmentAnalysis(
   answers: AssessmentAnswers
 ): Promise<AssessmentAnalysis> {
+  if (!process.env.OPENAI_API_KEY?.trim()) {
+    console.warn("[assessment] OPENAI_API_KEY is not configured; using fallback analysis");
+    return buildFallbackAssessmentAnalysis(answers);
+  }
+
   try {
     return await callOpenAI(answers);
   } catch (firstError) {

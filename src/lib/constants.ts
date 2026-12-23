@@ -46,6 +46,7 @@ export const ROUTES = {
   adminPartnerProgramApplications: "/admin/partner-program-applications",
   partnersLogin: "/partners/login",
   partnersRegister: "/partners/register",
+  partnersVerifyEmail: "/partners/verify-email",
   partnersOnboarding: "/partners/onboarding",
   partnersDashboard: "/partners/dashboard",
   partnersOffers: "/partners/dashboard/offers",

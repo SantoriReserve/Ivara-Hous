@@ -136,9 +136,11 @@ export type PartnerCommissionAllocation = {
 export type PartnerEarningsSummary = {
   currency: string;
   directPendingCents: number;
+  directApprovedCents: number;
   directPayableCents: number;
   directPaidCents: number;
   sponsorPendingCents: number;
+  sponsorApprovedCents: number;
   sponsorPayableCents: number;
   sponsorPaidCents: number;
   heldCents: number;

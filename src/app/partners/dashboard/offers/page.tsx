@@ -9,7 +9,9 @@ import {
 import { ROUTES } from "@/lib/constants";
 import { PARTNER_COMMISSION_DISCLOSURE } from "@/lib/partner/partner-onboarding-content";
 import { listActiveOffers } from "@/lib/partner/partner-repository";
+import { evaluatePartnerEligibility } from "@/lib/partner/partner-eligibility";
 import { getPartnerSession } from "@/lib/partner/partner-session";
+import { INTENDED_DIGITAL_COMMISSION_SUMMARY } from "@/lib/partner/partner-compensation-copy";
 import type { PartnerOfferKind } from "@/lib/partner/partner-types";
 
 export const metadata: Metadata = { title: "Offers" };
@@ -21,8 +23,9 @@ const KIND_LABELS: Record<PartnerOfferKind, string> = {
 };
 
 export default async function PartnerOffersPage() {
-  const { partner } = await getPartnerSession();
+  const { partner, user } = await getPartnerSession();
   const offers = await listActiveOffers();
+  const eligibility = evaluatePartnerEligibility(partner, { emailConfirmed: user.emailConfirmed });
 
   return (
     <>
@@ -81,9 +84,9 @@ export default async function PartnerOffersPage() {
                 <div>
                   <dt className="font-medium text-black">Commissions</dt>
                   <dd className="mt-1 text-gray-mid">
-                    {offer.commissionsEnabled
-                      ? "A commission can be recorded for an eligible verified purchase. A recorded commission is not a payment."
-                      : "Not available yet. Introductions are tracked, and no commission is calculated until Ivara confirms the arrangement."}
+                    {offer.kind === "digital_product"
+                      ? `${INTENDED_DIGITAL_COMMISSION_SUMMARY} A recorded commission is not a payment.`
+                      : "Not commission-ready. Introductions can be tracked, and no commission is calculated until commercial terms exist."}
                   </dd>
                 </div>
               </dl>
@@ -97,15 +100,22 @@ export default async function PartnerOffersPage() {
                   {offer.kind === "hospitality_campaign" &&
                     `Next: register the prospect or share the hospitality link. Ivara qualifies the lead. Creator details appear only after Ivara authorizes them.${offer.commissionsEnabled ? "" : " Campaign commissions are not available yet."}`}
                 </p>
-                {partner.salesEligible ? (
-                  <Link href={ROUTES.partnersLinks} className={PARTNER_LINK_CLASS}>
-                    Get your link for this offer
-                  </Link>
+                {eligibility.onboarding.eligible ? (
+                  <>
+                    <Link href={ROUTES.partnersLinks} className={PARTNER_LINK_CLASS}>
+                      Get your link for this offer
+                    </Link>
+                    {!eligibility.digital.eligible && offer.kind === "digital_product" ? (
+                      <p className="mt-3 text-gray-mid">
+                        Onboarding is complete. Live earning is not enabled while financial activation is blocked.
+                      </p>
+                    ) : null}
+                  </>
                 ) : (
                   <p className="text-gray-mid">
-                    Links unlock after onboarding.{" "}
+                    {eligibility.onboarding.blockingReasons[0] ?? "Links unlock after onboarding is complete."}{" "}
                     <Link href={ROUTES.partnersOnboarding} className={PARTNER_LINK_CLASS}>
-                      Continue onboarding
+                      Continue setup
                     </Link>
                   </p>
                 )}

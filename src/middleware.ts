@@ -48,6 +48,7 @@ function isPartnerPublicPath(pathname: string): boolean {
   return [
     ROUTES.partnersLogin,
     ROUTES.partnersRegister,
+    ROUTES.partnersVerifyEmail,
     // Attributed intake forms are completed by travelers/prospects who have no partner account.
     ROUTES.partnersIntroTravel,
     ROUTES.partnersIntroOpportunity,

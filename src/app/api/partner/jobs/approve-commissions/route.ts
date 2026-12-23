@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { approveEligibleCommissions } from "@/lib/partner/commission-service";
+import { approveEligibleCommissions, markCommissionsPayable } from "@/lib/partner/commission-service";
 import { writeAuditEvent } from "@/lib/partner/partner-audit";
 import { authorizePartnerJob } from "@/lib/partner/partner-job-auth";
 import { canManageFinance } from "@/lib/partner/partner-roles";
@@ -21,13 +21,18 @@ async function run(request: Request) {
 
   try {
     const result = await approveEligibleCommissions();
+    const payable = await markCommissionsPayable();
     await writeAuditEvent({
       actorEmail: auth.caller.via === "admin" ? auth.caller.email : "system:cron",
       action: "job.approve_commissions",
       entityType: "commission_allocation",
-      metadata: { via: auth.caller.via, approvedCount: result.approvedCount },
+      metadata: {
+        via: auth.caller.via,
+        approvedCount: result.approvedCount,
+        payableCount: payable.payableCount,
+      },
     });
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({ ok: true, ...result, payableCount: payable.payableCount });
   } catch (error) {
     console.error("[partner/jobs/approve-commissions] failed:", error);
     return NextResponse.json({ ok: false, error: "Job failed" }, { status: 500 });

@@ -29,6 +29,9 @@ export default async function PartnerLoginPage({ searchParams }: PartnerLoginPag
   const safeNext = getSafePartnerNext(next) ?? undefined;
 
   const user = await getCurrentUser().catch(() => null);
+  if (user && !user.emailConfirmed) {
+    redirect(ROUTES.partnersVerifyEmail);
+  }
   if (user) {
     const partner = await getPartnerByUserId(user.id).catch(() => null);
     if (!partner) redirect(ROUTES.partnersRegister);

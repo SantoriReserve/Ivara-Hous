@@ -43,7 +43,6 @@ import {
   markKnowledgeCheckPassed,
   recordMeaningfulActivity,
   recordPartnerSignIn,
-  setSalesEligible,
   setPartnerUsername,
   updateOnboardingState,
   updatePartnerProfile,
@@ -170,6 +169,11 @@ export async function partnerSignInAction(formData: FormData): Promise<PartnerAc
       );
     }
 
+    if (!data.user.email_confirmed_at) {
+      await supabase.auth.signOut();
+      return fail("Verify your email before signing in. Check your inbox for the confirmation link.");
+    }
+
     logAuthEvent("login.success", { email, userId: data.user.id, source: "partner" });
     let partner = await getPartnerByUserId(data.user.id);
     if (partner) {
@@ -186,6 +190,35 @@ export async function partnerSignInAction(formData: FormData): Promise<PartnerAc
   }
 
   redirect(destination);
+}
+
+export async function resendPartnerVerificationAction(): Promise<void> {
+  const user = await getCurrentUser();
+  if (!user?.email) {
+    redirect(`${ROUTES.partnersVerifyEmail}?error=${encodeURIComponent("Sign in or register first, then resend the verification email.")}`);
+  }
+  if (user.emailConfirmed) {
+    redirect(ROUTES.partnersOnboarding);
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: user.email,
+    options: {
+      emailRedirectTo: `${getSiteUrl()}${ROUTES.authCallback}?next=${encodeURIComponent(
+        `${ROUTES.partnersOnboarding}?welcome=1`
+      )}`,
+    },
+  });
+
+  if (error) {
+    redirect(
+      `${ROUTES.partnersVerifyEmail}?error=${encodeURIComponent("We could not resend the verification email. Try again in a moment.")}`
+    );
+  }
+
+  redirect(`${ROUTES.partnersVerifyEmail}?sent=1`);
 }
 
 export async function registerPartnerAction(
@@ -349,6 +382,13 @@ export async function registerPartnerAction(
     }
 
     if (hasSession) {
+      const supabase = await createSupabaseServerClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user?.email_confirmed_at) {
+        redirect(ROUTES.partnersVerifyEmail);
+      }
       redirect(resolvePostAuthPath(partner));
     }
 
@@ -612,12 +652,15 @@ export async function completeOnboardingAction(): Promise<PartnerActionResult> {
       return fail("A few earlier steps are incomplete. Step back through the list to finish them.");
     }
 
-    if (!partner.salesEligible) {
-      await setSalesEligible(partner.id, true);
-    }
     await updateOnboardingState(partner.id, LAST_STEP, {
       completedAt: state.completedAt ?? new Date().toISOString(),
     });
+    const { getPartnerById } = await import("@/lib/partner/partner-repository");
+    const { applyAutomaticPartnerEligibility } = await import(
+      "@/lib/partner/partner-eligibility-apply"
+    );
+    const refreshed = (await getPartnerById(partner.id)) ?? partner;
+    await applyAutomaticPartnerEligibility(refreshed, { emailConfirmed: true });
     await recordMeaningfulActivity(partner.id);
   } catch (error) {
     if (error instanceof PartnerError) return fail(partnerErrorMessage(error));

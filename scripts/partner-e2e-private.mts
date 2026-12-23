@@ -10,7 +10,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "crypto";
 import { writeFileSync, readFileSync, existsSync, unlinkSync } from "fs";
 import { join } from "path";
-import { requireIsolatedPartnerPurchaseEnv } from "./partner-isolated-env.mts";
+import { requireIsolatedPartnerAccountingEnv } from "./partner-isolated-env.mts";
 
 const SESSION_FILE = join(process.cwd(), ".partner-e2e-session.local");
 
@@ -22,7 +22,7 @@ function fail(message: string): never {
 }
 
 function requireEnv(): void {
-  requireIsolatedPartnerPurchaseEnv();
+  requireIsolatedPartnerAccountingEnv();
   if ((process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_live_")) {
     fail("Live Stripe key present — aborting synthetic partner E2E");
   }

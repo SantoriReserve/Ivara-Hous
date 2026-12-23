@@ -15,6 +15,8 @@ import {
   isPartnerPayoutsEnabled,
   isPartnerPublicEnrollmentEnabled,
 } from "@/lib/partner/partner-config";
+import { evaluatePartnerEligibility } from "@/lib/partner/partner-eligibility";
+import { getNextPayoutDate } from "@/lib/partner/payout-workflow";
 import {
   listAttributionSummaries,
   listOpportunities,
@@ -38,9 +40,16 @@ function formatDate(value: string): string {
 }
 
 export default async function PartnerDashboardHomePage() {
-  const { partner } = await getPartnerSession();
+  const { partner, user } = await getPartnerSession();
   const restricted = isPartnerRestricted(partner);
   const onboarded = isOnboardingComplete(partner);
+  const eligibility = evaluatePartnerEligibility(partner, { emailConfirmed: user.emailConfirmed });
+  const nextPayoutDate = getNextPayoutDate().toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 
   const [earnings, links, attribution, opportunities, travel, announcements] = await Promise.all([
     getEarningsSummary(partner.id),
@@ -51,7 +60,11 @@ export default async function PartnerDashboardHomePage() {
     listPartnerAnnouncements(3),
   ]);
 
-  const pendingCents = earnings.directPendingCents + earnings.sponsorPendingCents;
+  const pendingCents =
+    earnings.directPendingCents +
+    earnings.sponsorPendingCents +
+    earnings.directApprovedCents +
+    earnings.sponsorApprovedCents;
   const payableCents = earnings.directPayableCents + earnings.sponsorPayableCents;
   const paidCents = earnings.directPaidCents + earnings.sponsorPaidCents;
   const totalClicks = links.reduce((sum, link) => sum + link.clickCount, 0);
@@ -67,8 +80,8 @@ export default async function PartnerDashboardHomePage() {
       id: "verification",
       label: "Verify your email",
       detail: "Email verification unlocks guided onboarding. Passwords are never emailed.",
-      href: ROUTES.partnersSettings,
-      done: true,
+      href: ROUTES.partnersVerifyEmail,
+      done: user.emailConfirmed,
     },
     {
       id: "onboarding",
@@ -91,11 +104,12 @@ export default async function PartnerDashboardHomePage() {
     {
       id: "earning",
       label: "Earning eligibility",
-      detail: partner.salesEligible
-        ? "Your account is marked sales-eligible. Live partner charges stay off until Ivara enables them."
-        : "Complete onboarding before earning eligibility. Unsupported activities stay unavailable.",
+      detail: eligibility.digital.eligible
+        ? "Live digital-product earning is enabled. Travel and campaign commissions stay separately controlled."
+        : eligibility.digital.blockingReasons[0] ??
+          "Onboarding complete does not enable earning. Live earning stays closed while financial activation is blocked.",
       href: ROUTES.partnersOffers,
-      done: partner.salesEligible,
+      done: eligibility.digital.eligible,
     },
     {
       id: "link",
@@ -114,33 +128,39 @@ export default async function PartnerDashboardHomePage() {
     {
       id: "payouts",
       label: "Payout setup",
-      detail: isPartnerPayoutsEnabled()
-        ? partner.payoutEligible
-          ? "Payout setup is complete for eligible activity."
-          : "Payout setup is available when you are ready to connect payout details."
-        : getPartnerPayoutStatusLabel(),
+      detail: eligibility.payout.eligible
+        ? `Payout setup is complete. Configured payout policy date: ${nextPayoutDate}. This is not a guaranteed payment.`
+        : eligibility.payout.blockingReasons[0] ?? getPartnerPayoutStatusLabel(),
       href: ROUTES.partnersPayouts,
-      done: Boolean(partner.payoutEligible),
+      done: eligibility.payout.eligible,
     },
   ];
   const actions = [
     {
       title: "Share the Creator Development System",
       body: "Opens the product preview, approved claims, and your tracked plan link.",
-      href: partner.salesEligible ? `${ROUTES.partnersOffers}#digital_product` : ROUTES.partnersOnboarding,
-      eligible: partner.salesEligible ? "You can share this after reading the approved claims." : "Finish onboarding before sharing.",
+      href: eligibility.onboarding.eligible ? `${ROUTES.partnersOffers}#digital_product` : ROUTES.partnersOnboarding,
+      eligible: eligibility.digital.eligible
+        ? "You can share this after reading the approved claims."
+        : eligibility.onboarding.eligible
+          ? "Onboarding is complete. Live earning is not enabled while financial activation is blocked."
+          : eligibility.onboarding.blockingReasons[0] ?? "Finish onboarding before sharing.",
     },
     {
       title: "Introduce a traveler",
       body: "Shows what the traveler submits, who books, and when a commission could become eligible.",
-      href: partner.salesEligible ? `${ROUTES.partnersCustomers}#travel` : ROUTES.partnersOnboarding,
-      eligible: partner.salesEligible ? "Your travel link records the introduction. You do not book the trip." : "Finish onboarding before sharing.",
+      href: eligibility.travel.eligible ? `${ROUTES.partnersCustomers}#travel` : ROUTES.partnersOnboarding,
+      eligible: eligibility.travel.eligible
+        ? "Your travel link records the introduction. You do not book the trip. Travel commissions are not available yet."
+        : eligibility.travel.blockingReasons[0] ?? "Finish the remaining requirements before sharing.",
     },
     {
       title: "Start a hospitality opportunity",
       body: "Registers a prospect, checks duplicates, and shows the next action for each status.",
-      href: partner.salesEligible ? `${ROUTES.partnersOpportunities}#register` : ROUTES.partnersOnboarding,
-      eligible: partner.salesEligible ? "Ivara Hous qualifies the lead and controls the proposal." : "Finish onboarding before registering a prospect.",
+      href: eligibility.campaign.eligible ? `${ROUTES.partnersOpportunities}#register` : ROUTES.partnersOnboarding,
+      eligible: eligibility.campaign.eligible
+        ? "Ivara Hous qualifies the lead and controls the proposal. Campaign commissions are not available yet."
+        : eligibility.campaign.blockingReasons[0] ?? "Finish the remaining requirements before registering a prospect.",
     },
     {
       title: "Invite a partner",

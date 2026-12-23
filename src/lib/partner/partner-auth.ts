@@ -3,6 +3,7 @@ import type { AuthUser } from "@/lib/auth/require-user";
 import { getCurrentUser } from "@/lib/auth/require-user";
 import { ROUTES } from "@/lib/constants";
 import { isPartnerPlatformEnabled } from "@/lib/partner/partner-config";
+import { applyAutomaticPartnerEligibility } from "@/lib/partner/partner-eligibility-apply";
 import { getPartnerByUserId } from "@/lib/partner/partner-repository";
 import type { PartnerRecord } from "@/lib/partner/partner-types";
 
@@ -24,6 +25,9 @@ export async function requirePartnerUser(): Promise<AuthUser> {
   if (!user) {
     redirect(ROUTES.partnersLogin);
   }
+  if (!user.emailConfirmed) {
+    redirect(ROUTES.partnersVerifyEmail);
+  }
 
   return user;
 }
@@ -36,7 +40,11 @@ export async function requirePartnerRecord(): Promise<PartnerSession> {
     redirect(ROUTES.partnersRegister);
   }
 
-  return { user, partner };
+  const activated = await applyAutomaticPartnerEligibility(partner, {
+    emailConfirmed: user.emailConfirmed,
+  }).catch(() => partner);
+
+  return { user, partner: activated };
 }
 
 /**

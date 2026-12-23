@@ -9,6 +9,10 @@
       "schedule": "15 13 * * *"
     },
     {
+      "path": "/api/partner/jobs/financial-cycle",
+      "schedule": "30 13 * * *"
+    },
+    {
       "path": "/api/partner/jobs/dormancy",
       "schedule": "45 13 * * *"
     },

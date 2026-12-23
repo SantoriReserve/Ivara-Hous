@@ -35,6 +35,9 @@ export default async function PartnerRegisterPage({ searchParams }: PartnerRegis
   const defaultSponsor = (params.sponsor ?? "").trim().slice(0, 64);
 
   const user = await getCurrentUser().catch(() => null);
+  if (user && !user.emailConfirmed) {
+    redirect(ROUTES.partnersVerifyEmail);
+  }
   if (user) {
     const partner = await getPartnerByUserId(user.id).catch(() => null);
     if (partner) {

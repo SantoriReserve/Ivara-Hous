@@ -208,7 +208,7 @@ export function getPartnerPayoutStatusLabel(): string {
   if (!isPartnerPayoutsEnabled()) {
     return "Payouts are not available yet. A recorded commission is not a payment.";
   }
-  return "Payouts can be sent after identity and payout details are verified.";
+  return "Payouts can be sent after identity and payout details are verified. A submitted payout is not paid until the provider confirms it.";
 }
 
 export function getPartnerEnrollmentStatusLabel(): string {
