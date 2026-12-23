@@ -8,10 +8,8 @@
  */
 import { chromium, type Page } from "playwright";
 import { createClient } from "@supabase/supabase-js";
-import { config } from "dotenv";
 import { randomBytes } from "crypto";
-
-config({ path: ".env.local", quiet: true });
+import { requireIsolatedPartnerDatabase } from "./partner-isolated-env.mts";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 
@@ -170,6 +168,7 @@ async function cleanupCreated(
 }
 
 async function main() {
+  requireIsolatedPartnerDatabase();
   const inbox = await guerrillaInbox();
   const password = `Em-${randomBytes(16).toString("base64url")}`;
   const username = `eml-${randomBytes(3).toString("hex")}`;

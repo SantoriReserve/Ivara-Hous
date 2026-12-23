@@ -1,10 +1,9 @@
-import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync } from "fs";
-
-config({ path: ".env.local", quiet: true });
+import { requireIsolatedPartnerDatabase } from "./partner-isolated-env.mts";
 
 async function main() {
+  requireIsolatedPartnerDatabase();
   const session = JSON.parse(readFileSync(".partner-e2e-session.local", "utf8"));
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false },

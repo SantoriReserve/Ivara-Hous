@@ -34,8 +34,8 @@ Optional staff allowlists (server-only): `PARTNER_FOUNDER_EMAILS`, `PARTNER_OPER
 
 ## What to put in `.env.local` (local only)
 
-1. Open `/Users/anyjazmin/Ivara-Hous/.env.local` in the editor (gitignored).
-2. Replace any `stub` placeholders with **real test** values from the table above.
+1. Create `/tmp/Ivara-Hous-partner-8659/.env.test.local` (gitignored). Do not overwrite the production-pointing `.env.local`.
+2. Put isolated test values from the table above into `.env.test.local`. Partner write scripts load that file only and refuse production project `plwxhpfanbfoomqswhir`.
 3. Confirm `STRIPE_SECRET_KEY` starts with `sk_test_` (not `sk_live_`).
 4. Confirm these stay disabled:
 

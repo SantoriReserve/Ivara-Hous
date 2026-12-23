@@ -6,20 +6,13 @@
  *
  * Writes credentials to .partner-e2e-session.local (gitignored).
  */
-import { config } from "dotenv";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "crypto";
 import { writeFileSync, readFileSync, existsSync, unlinkSync } from "fs";
 import { join } from "path";
-
-config({ path: ".env.local", quiet: true });
+import { requireIsolatedPartnerPurchaseEnv } from "./partner-isolated-env.mts";
 
 const SESSION_FILE = join(process.cwd(), ".partner-e2e-session.local");
-const REQUIRED = [
-  "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-  "SUPABASE_SERVICE_ROLE_KEY",
-] as const;
 
 type Step = { name: string; status: "pass" | "fail" | "skip"; detail?: string };
 
@@ -29,9 +22,7 @@ function fail(message: string): never {
 }
 
 function requireEnv(): void {
-  for (const key of REQUIRED) {
-    if (!process.env[key]?.trim()) fail(`Missing ${key} in .env.local`);
-  }
+  requireIsolatedPartnerPurchaseEnv();
   if ((process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_live_")) {
     fail("Live Stripe key present — aborting synthetic partner E2E");
   }
@@ -435,36 +426,7 @@ async function main() {
   );
 
   if (commission.status !== "processed") {
-    // Stripe key unset → accrual env may block. Force test mode for this process only via env.
-    if (commission.reason?.includes("stripe_key") || commission.reason?.includes("accrual")) {
-      process.env.STRIPE_SECRET_KEY = "sk_test_e2e_synthetic_not_a_real_key";
-      const retry = await processDigitalProductCommission(
-        {
-          id: purchaseId,
-          assessmentId: null,
-          customerEmail: emails.customer,
-          stripeCustomerId: null,
-          stripeCheckoutSessionId: sessionId,
-          stripePaymentIntentId: `pi_test_e2e_${tag}`,
-          productSlug: "40-day-creator-development-plan",
-          amountCents: 15000,
-          currency: "usd",
-          status: "completed",
-          purchasedAt: new Date().toISOString(),
-          userId: customerUserId,
-          claimedAt: null,
-        } as never,
-        {
-          baseAmountCents: 15000,
-          metadata: { partnerAttributedCheckout: "1", partnerReferralCode: seller.referralCode },
-        }
-      );
-      if (retry.status !== "processed") {
-        stepFail("commissions.process", retry.status === "skipped" ? retry.reason : "failed");
-      } else pass("commissions.process", "used synthetic sk_test_ marker for accrual gate only");
-    } else {
-      stepFail("commissions.process", commission.reason);
-    }
+    stepFail("commissions.process", commission.reason ?? "failed");
   } else pass("commissions.process");
 
   const { data: allocations } = await admin

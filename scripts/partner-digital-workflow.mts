@@ -1,21 +1,21 @@
 /**
- * Isolated digital-product workflow against the connected Supabase project.
- * Uses synthetic purchases. Does not create Stripe charges, live accruals, or payouts.
+ * Isolated digital-product accounting workflow.
+ * This runner writes synthetic purchases. It is not a Stripe Checkout or Resend
+ * delivery test. Stripe test success would still not authorize live processing
+ * of the partner commission model.
  *
  *   npx tsx scripts/partner-digital-workflow.mts
  *   npx tsx scripts/partner-digital-workflow.mts --cleanup
  *
- * Requires PARTNER_ATTRIBUTED_LIVE_PAYMENTS_ENABLED and PARTNER_PAYOUTS_ENABLED to stay off.
- * If STRIPE_SECRET_KEY is empty, this process uses a non-live sk_test_ prefix so the
- * existing accrual gate can run provider-independent ledger logic.
+ * Loads `.env.test.local` only. Refuses production Supabase project
+ * `plwxhpfanbfoomqswhir` and stops when isolated test configuration is missing.
+ * Does not invent a Stripe key and does not fall back to `.env.local`.
  */
-import { config } from "dotenv";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "crypto";
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "fs";
 import { join } from "path";
-
-config({ path: ".env.local", quiet: true });
+import { requireIsolatedPartnerPurchaseEnv } from "./partner-isolated-env.mts";
 
 const SESSION_FILE = join(process.cwd(), ".partner-digital-workflow.local");
 const PRODUCT_SLUG = "40-day-creator-development-plan";
@@ -38,38 +38,8 @@ function stamp(): string {
   return `${Date.now()}-${randomBytes(3).toString("hex")}`;
 }
 
-const PRODUCTION_SUPABASE_HOST = "plwxhpfanbfoomqswhir.supabase.co";
-
 function requireSafeEnv() {
-  for (const key of [
-    "NEXT_PUBLIC_SUPABASE_URL",
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-    "SUPABASE_SERVICE_ROLE_KEY",
-  ] as const) {
-    if (!process.env[key]?.trim()) fail(`Missing ${key}`);
-  }
-  const supabaseHost = (() => {
-    try {
-      return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host;
-    } catch {
-      return "";
-    }
-  })();
-  if (supabaseHost === PRODUCTION_SUPABASE_HOST) {
-    fail(
-      "Refusing to write synthetic purchases to the production Supabase project. Use an isolated test database."
-    );
-  }
-  if ((process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_live_")) {
-    fail("Live Stripe key present — aborting synthetic workflow");
-  }
-  if (process.env.PARTNER_ATTRIBUTED_LIVE_PAYMENTS_ENABLED === "true") {
-    fail("live attributed payments must stay false");
-  }
-  if (process.env.PARTNER_PAYOUTS_ENABLED === "true") fail("payouts must stay false");
-  if (!(process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_test_")) {
-    process.env.STRIPE_SECRET_KEY = "sk_test_synthetic_workflow";
-  }
+  requireIsolatedPartnerPurchaseEnv();
   process.env.PARTNER_DIGITAL_COMMISSIONS_ENABLED ??= "true";
   process.env.PARTNER_SPONSOR_COMMISSIONS_ENABLED ??= "true";
   // Isolated process only. Does not change production or .env.local.

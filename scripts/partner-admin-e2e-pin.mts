@@ -5,8 +5,8 @@
  *
  * Usage: npx tsx scripts/partner-admin-e2e-pin.mts
  */
-import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
+import { requireIsolatedPartnerDatabase } from "./partner-isolated-env.mts";
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import {
   ADMIN_PIN_COOKIE,
@@ -22,7 +22,7 @@ import {
   getPartnerStaffRolesForAdminSession,
 } from "../src/lib/partner/partner-roles";
 
-config({ path: ".env.local", quiet: true });
+requireIsolatedPartnerDatabase();
 
 // Prefer loopback IPv4 — undici can hang on "localhost" → ::1 in some local setups.
 const BASE = (
