@@ -88,7 +88,7 @@ function TravelCard({ intro }: { intro: AdminTravelIntro }) {
         stay off.
       </p>
 
-      <PartnerActionForm>
+      <PartnerActionForm
         action={updateTravelIntroAction}
         fields={{ travelId: intro.id }}
         submitLabel="Save"
