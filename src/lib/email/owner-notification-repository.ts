@@ -5,6 +5,7 @@ export const OWNER_NOTIFICATION_EMAIL_TYPES = {
   partnerInquiry: "owner_partner_inquiry",
   contactInquiry: "owner_contact_inquiry",
   purchase: "owner_purchase",
+  partnerFinanceAlert: "owner_partner_finance_alert",
 } as const;
 
 export type OwnerNotificationEmailType =

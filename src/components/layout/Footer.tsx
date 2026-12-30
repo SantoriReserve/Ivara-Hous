@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { FOOTER_LINKS, SITE_NAME, SITE_TAGLINE } from "@/lib/constants";
+import { FOOTER_LINKS, ROUTES, SITE_NAME, SITE_TAGLINE } from "@/lib/constants";
 
-export function Footer() {
+export function Footer({ showPartnerProgram = false }: { showPartnerProgram?: boolean }) {
   return (
     <footer className="border-t border-black/10 bg-black text-white">
       <div className="luxury-container py-20 sm:py-24">
@@ -49,6 +49,16 @@ export function Footer() {
           <div>
             <p className="luxury-label mb-8 text-white/40">Partners</p>
             <ul className="space-y-4">
+              {showPartnerProgram ? (
+                <li>
+                  <Link
+                    href={ROUTES.partnersProgram}
+                    className="font-sans text-sm text-white/70 transition-colors duration-luxury ease-luxury hover:text-white"
+                  >
+                    Become an Ivara Partner
+                  </Link>
+                </li>
+              ) : null}
               {FOOTER_LINKS.partners.map((link) => (
                 <li key={link.href}>
                   <Link

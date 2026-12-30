@@ -6,10 +6,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { NAV_LINKS, ROUTES, SITE_NAME } from "@/lib/constants";
 
-export function Header() {
+export function Header({ showPartnerProgram = false }: { showPartnerProgram?: boolean }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
+  const navigation = showPartnerProgram
+    ? [...NAV_LINKS, { href: ROUTES.partnersProgram, label: "Become an Ivara Partner" }]
+    : NAV_LINKS;
 
   return (
     <header className="sticky top-0 z-50 border-b border-black/10 bg-white/95 backdrop-blur-sm">
@@ -26,7 +29,7 @@ export function Header() {
           className="flex min-w-0 items-center justify-center justify-self-center gap-5 xl:gap-8"
           aria-label="Main navigation"
         >
-          {NAV_LINKS.map((link) => (
+          {navigation.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -102,7 +105,7 @@ export function Header() {
       >
         <nav className="luxury-container py-8" aria-label="Mobile navigation">
           <ul className="space-y-6">
-            {NAV_LINKS.map((link) => (
+            {navigation.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}

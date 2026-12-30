@@ -3,8 +3,8 @@
  * Run: npx tsx scripts/verify-email-system.mts
  */
 import { config } from "dotenv";
-config({ path: ".env.production.local" });
-config({ path: ".env.local" });
+config({ path: ".env.production.local", quiet: true });
+config({ path: ".env.local", quiet: true });
 
 import { checkEmailDnsHealth } from "../src/lib/email/dns-health";
 import {

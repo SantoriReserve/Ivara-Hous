@@ -9,8 +9,8 @@
  */
 import { config } from "dotenv";
 
-config({ path: ".env.local" });
-config({ path: ".env.production.local" });
+config({ path: ".env.local", quiet: true });
+config({ path: ".env.production.local", quiet: true });
 
 import { getSupabaseAdmin } from "../src/lib/supabase/admin";
 import {

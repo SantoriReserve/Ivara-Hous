@@ -142,6 +142,7 @@ export async function getAdminUser(): Promise<AuthUser | null> {
     return {
       id: "admin-pin-owner",
       email: "info@ivarahous.com",
+      emailConfirmed: true,
     };
   }
 

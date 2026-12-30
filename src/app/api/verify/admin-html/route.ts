@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   ADMIN_PIN_COOKIE,
   createPinSessionToken,
+  verifyAdminAccessCode,
 } from "@/lib/admin/admin-pin-auth";
 import { getSiteUrl } from "@/lib/stripe";
 
@@ -22,6 +23,14 @@ const ROUTES_TO_CHECK = [
   "/admin/creator-crm",
   "/admin/partner-crm",
   "/admin/contact-inquiries",
+  "/admin/partners?includeTestData=true",
+  "/admin/partners/invitations?includeTestData=true",
+  "/admin/partners/commissions?includeTestData=true",
+  "/admin/partners/travel?includeTestData=true",
+  "/admin/partners/opportunities?includeTestData=true",
+  "/admin/partners/exceptions?includeTestData=true",
+  "/admin/partners/payouts?includeTestData=true",
+  "/admin/partners/audit?includeTestData=true",
 ] as const;
 
 function extractException(html: string): {
@@ -45,7 +54,7 @@ function extractException(html: string): {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  if ((searchParams.get("code") ?? "") !== (process.env.ADMIN_ACCESS_CODE ?? "4488")) {
+  if (!verifyAdminAccessCode(searchParams.get("code") ?? "")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

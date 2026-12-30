@@ -18,6 +18,7 @@ type AssessmentResultsProps = {
   scoreExplanations: ScoreExplanations;
   preview: AssessmentPreview;
   answers: Partial<AssessmentAnswers>;
+  paidCustomer?: boolean;
 };
 
 const PLAN_BENEFITS = [
@@ -83,6 +84,7 @@ export function AssessmentResults({
   scoreExplanations,
   preview,
   answers,
+  paidCustomer = false,
 }: AssessmentResultsProps) {
   const entries = Object.entries(scores) as [keyof AssessmentScores, number][];
   const planHref = `${ROUTES.creatorDevelopmentPlan}?assessmentId=${encodeURIComponent(assessmentId)}`;
@@ -162,9 +164,9 @@ export function AssessmentResults({
           40-Day Creator Development Plan
         </h3>
         <p className="mx-auto mt-6 max-w-lg text-sm leading-[1.75] text-white/65">
-          Your assessment preview is complete. Unlock the full personalized system —
-          dashboard, daily actions, outreach templates, and instant access after
-          purchase.
+          {paidCustomer
+            ? "Your assessment is saved to this purchase. Open your dashboard to generate the personalized plan. You will not be charged again."
+            : "Your assessment preview is complete. Unlock the full personalized system — dashboard, daily actions, outreach templates, and instant access after purchase."}
         </p>
         <p className="mt-8 font-serif text-4xl font-normal tracking-tight">
           {CREATOR_DEVELOPMENT_PLAN_PRICE_LABEL}
@@ -181,17 +183,25 @@ export function AssessmentResults({
           ))}
         </ul>
         <div className="mt-10 flex flex-col items-stretch justify-center gap-4 sm:flex-row sm:items-center">
-          <Button href={planHref} variant="secondary" size="lg" className="w-full sm:w-auto">
-            View Development Plan
-          </Button>
-          <Button
-            href={ROUTES.creatorDevelopmentPlan}
-            variant="outline"
-            size="lg"
-            className="w-full border-white text-white hover:bg-white hover:text-black sm:w-auto"
-          >
-            Learn More — {CREATOR_DEVELOPMENT_PLAN_PRICE_LABEL}
-          </Button>
+          {paidCustomer ? (
+            <Button href={ROUTES.dashboard} variant="secondary" size="lg" className="w-full sm:w-auto">
+              Open Your Dashboard
+            </Button>
+          ) : (
+            <>
+              <Button href={planHref} variant="secondary" size="lg" className="w-full sm:w-auto">
+                View Development Plan
+              </Button>
+              <Button
+                href={ROUTES.creatorDevelopmentPlan}
+                variant="outline"
+                size="lg"
+                className="w-full border-white text-white hover:bg-white hover:text-black sm:w-auto"
+              >
+                Learn More — {CREATOR_DEVELOPMENT_PLAN_PRICE_LABEL}
+              </Button>
+            </>
+          )}
         </div>
         <p className="mt-8 font-sans text-[10px] uppercase tracking-nav text-white/40">
           Purchase → Create account → Instant dashboard access → Plan by email → Begin Day 1

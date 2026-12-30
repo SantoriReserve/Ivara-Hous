@@ -307,3 +307,29 @@ export async function notifyOwnerPurchase(purchase: PurchaseRecord): Promise<Own
     purchaseId: purchase.id,
   });
 }
+
+export async function notifyOwnerPartnerFinanceAlert(params: {
+  eventId: string;
+  summary: string;
+}): Promise<OwnerNotificationResult> {
+  const html = renderOwnerAlertEmail({
+    eyebrow: "Owner Alert",
+    preheader: params.summary,
+    headline: "Partner finance job needs attention",
+    rows: [
+      { label: "Issue", value: params.summary },
+      { label: "Where to look", value: "Admin → Partners → Exceptions and Payouts" },
+    ],
+    primaryCtaLabel: "Open Partner Exceptions",
+    primaryCtaUrl: absoluteUrl(ROUTES.adminPartnersExceptions),
+    secondaryCtaLabel: "Open Partner Payouts",
+    secondaryCtaUrl: absoluteUrl(ROUTES.adminPartnersPayouts),
+  });
+
+  return sendOwnerAlert({
+    emailType: OWNER_NOTIFICATION_EMAIL_TYPES.partnerFinanceAlert,
+    subject: "Partner finance job needs attention",
+    html,
+    eventId: params.eventId,
+  });
+}

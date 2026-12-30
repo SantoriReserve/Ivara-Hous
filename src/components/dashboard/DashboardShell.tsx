@@ -39,6 +39,13 @@ export function DashboardShell({ children, userEmail, userName }: DashboardShell
             >
               Plan Overview
             </Link>
+            <Link
+              href={ROUTES.partnersDashboard}
+              className="font-sans text-xs uppercase tracking-nav text-white/65 transition-colors hover:text-white"
+              title="Partner Platform (requires partner account)"
+            >
+              Partner Platform
+            </Link>
             <SignOutButton />
           </div>
         </div>

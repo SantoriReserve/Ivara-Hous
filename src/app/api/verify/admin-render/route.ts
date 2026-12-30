@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { verifyAdminAccessCode } from "@/lib/admin/admin-pin-auth";
 import { getAdminCustomers, getAdminNotifications } from "@/lib/admin/admin-repository";
 import { getAdminEmailDeliveries, getAdminAssessments, getAdminActivityMetrics } from "@/lib/admin/admin-repository";
 import { formatCurrency, formatDate, formatDateTime, formatPercent } from "@/lib/admin/admin-format";
@@ -28,7 +29,7 @@ function tryFormat(label: string, fn: () => string) {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code") ?? "";
-  if (code !== (process.env.ADMIN_ACCESS_CODE ?? "4488")) {
+  if (!verifyAdminAccessCode(code)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

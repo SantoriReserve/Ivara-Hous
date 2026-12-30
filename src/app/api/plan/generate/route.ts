@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { userHasPaidDashboardAccess } from "@/lib/auth/require-paid-access";
 import { getCurrentUser } from "@/lib/auth/require-user";
 import { ensurePlanForPurchase, retryFailedPlan } from "@/lib/plan/plan-generator";
+import { purchaseHasUsableAssessment, resolveAssessmentForPurchase } from "@/lib/purchase-assessment";
 import { getActivePurchaseForUser } from "@/lib/purchase-repository";
 
 export const maxDuration = 300;
@@ -22,6 +23,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No active purchase" }, { status: 404 });
   }
 
+  const resolvedPurchase = await resolveAssessmentForPurchase(purchase, user.id);
+  if (!(await purchaseHasUsableAssessment(resolvedPurchase))) {
+    return NextResponse.json({ status: "no_assessment", canRetry: false });
+  }
+
   let retry = false;
   try {
     const body = (await request.json()) as { retry?: boolean };
@@ -31,10 +37,13 @@ export async function POST(request: Request) {
   }
 
   const result = retry
-    ? await retryFailedPlan(user.id, purchase)
-    : await ensurePlanForPurchase(user.id, purchase);
+    ? await retryFailedPlan(user.id, resolvedPurchase)
+    : await ensurePlanForPurchase(user.id, resolvedPurchase);
 
-  return NextResponse.json(result);
+  return NextResponse.json({
+    ...result,
+    canRetry: result.status === "failed" || result.status === "error",
+  });
 }
 
 export async function GET() {
@@ -48,10 +57,14 @@ export async function GET() {
     return NextResponse.json({ error: "No active purchase" }, { status: 404 });
   }
 
+  const resolvedPurchase = await resolveAssessmentForPurchase(purchase, user.id);
+  const hasAssessment = await purchaseHasUsableAssessment(resolvedPurchase);
   const { getPlanByPurchaseId } = await import("@/lib/plan/plan-repository");
-  const plan = await getPlanByPurchaseId(purchase.id);
+  const plan = await getPlanByPurchaseId(resolvedPurchase.id);
 
   return NextResponse.json({
+    hasAssessment,
+    canRetry: Boolean(hasAssessment && plan?.status === "failed"),
     plan: plan
       ? {
           id: plan.id,

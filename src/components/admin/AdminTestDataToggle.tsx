@@ -1,12 +1,18 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export function AdminTestDataToggle() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const includeTestData = searchParams.get("includeTestData") === "true";
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+  }, []);
+  // Match SSR (unchecked) on the first client paint, then sync from the URL.
+  const includeTestData = ready && searchParams.get("includeTestData") === "true";
 
   function toggle() {
     const params = new URLSearchParams(searchParams.toString());

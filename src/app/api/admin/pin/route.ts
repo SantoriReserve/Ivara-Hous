@@ -3,26 +3,37 @@ import {
   ADMIN_PIN_COOKIE,
   adminPinCookieOptions,
   createPinSessionToken,
-  verifyAdminAccessCode,
+  evaluatePinAttempt,
+  pinClientKey,
 } from "@/lib/admin/admin-pin-auth";
 
 export async function POST(request: Request) {
   let code = "";
   try {
     const body = (await request.json()) as { code?: string };
-    code = body.code ?? "";
+    code = typeof body.code === "string" ? body.code : "";
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  if (!verifyAdminAccessCode(code)) {
-    return NextResponse.json({ error: "Invalid code" }, { status: 401 });
+  const decision = evaluatePinAttempt({ code, clientKey: pinClientKey(request) });
+  if (!decision.ok) {
+    const response = NextResponse.json({ error: decision.error }, { status: decision.status });
+    if (decision.retryAfterSec) {
+      response.headers.set("Retry-After", String(decision.retryAfterSec));
+    }
+    return response;
   }
 
-  const token = await createPinSessionToken();
-  const response = NextResponse.json({ ok: true });
-  response.cookies.set(adminPinCookieOptions(token));
-  return response;
+  try {
+    const token = await createPinSessionToken();
+    const response = NextResponse.json({ ok: true });
+    response.cookies.set(adminPinCookieOptions(token));
+    return response;
+  } catch {
+    console.error("[admin-pin] session was not issued");
+    return NextResponse.json({ error: "Admin access is not configured." }, { status: 503 });
+  }
 }
 
 export async function DELETE() {

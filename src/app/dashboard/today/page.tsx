@@ -3,6 +3,7 @@ import { PlanGeneratingState } from "@/components/dashboard/PlanGeneratingState"
 import { TaskChecklist } from "@/components/dashboard/TaskChecklist";
 import { TodayFocusView } from "@/components/dashboard/TodayFocusView";
 import { getCurrentUser } from "@/lib/auth/require-user";
+import { getDashboardPlanReadiness } from "@/lib/dashboard/plan-readiness";
 import { getDayFocus } from "@/lib/dashboard/day-focus";
 import {
   getContentDailyPin,
@@ -13,7 +14,6 @@ import { getDashboardContext } from "@/lib/dashboard/dashboard-context";
 import { ROUTES } from "@/lib/constants";
 import { PLAN_DAY_COUNT } from "@/lib/plan/plan-constants";
 import {
-  getActivePlanForUser,
   getDayWithTasks,
   updateCurrentFocusDay,
 } from "@/lib/plan/plan-repository";
@@ -25,7 +25,7 @@ type TodayPageProps = {
 export default async function TodayPage({ searchParams }: TodayPageProps) {
   const user = await getCurrentUser();
   const params = await searchParams;
-  const plan = user ? await getActivePlanForUser(user.id) : null;
+  const { plan, hasAssessment } = await getDashboardPlanReadiness();
 
   if (!plan || plan.status === "generating") {
     return (
@@ -40,7 +40,13 @@ export default async function TodayPage({ searchParams }: TodayPageProps) {
           </p>
         </section>
         <PlanGeneratingState
-          initialStatus={plan?.status === "generating" ? "generating" : "none"}
+          initialStatus={
+            plan?.status === "generating"
+              ? "generating"
+              : hasAssessment
+                ? "none"
+                : "needs_assessment"
+          }
         />
       </div>
     );

@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { FormField } from "@/components/forms/FormField";
 import { useFormSubmit } from "@/components/forms/useFormSubmit";
 import { AssessmentGeneratingState } from "@/components/assessment/AssessmentGeneratingState";
@@ -11,9 +12,21 @@ import {
   type AssessmentAnswers,
   type AssessmentResult,
 } from "@/lib/assessment";
-import { saveCreatorDevAssessmentSession } from "@/lib/creator-dev-assessment-session";
+import {
+  clearCreatorDevAssessmentProgress,
+  readCreatorDevAssessmentProgress,
+  saveCreatorDevAssessmentProgress,
+  saveCreatorDevAssessmentSession,
+} from "@/lib/creator-dev-assessment-session";
+import { ROUTES } from "@/lib/constants";
 
 const INITIAL: Partial<AssessmentAnswers> = {};
+
+type AssessmentFormProps = {
+  paidCustomer?: boolean;
+  defaultEmail?: string;
+  defaultFullName?: string;
+};
 
 const FIELD_CONFIG: Record<
   keyof AssessmentAnswers,
@@ -107,13 +120,47 @@ const FIELD_CONFIG: Record<
   },
 };
 
-export function AssessmentForm() {
+export function AssessmentForm({
+  paidCustomer = false,
+  defaultEmail = "",
+  defaultFullName = "",
+}: AssessmentFormProps) {
+  const router = useRouter();
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Partial<AssessmentAnswers>>(INITIAL);
+  const [answers, setAnswers] = useState<Partial<AssessmentAnswers>>({
+    ...INITIAL,
+    email: defaultEmail,
+    fullName: defaultFullName,
+  });
   const [result, setResult] = useState<AssessmentResult | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const { submit, error, isLoading } = useFormSubmit(
     "/api/creator-development-assessment"
   );
+
+  useEffect(() => {
+    const saved = readCreatorDevAssessmentProgress();
+    if (saved) {
+      setStep(Math.min(Math.max(saved.step, 0), ASSESSMENT_STEPS.length - 1));
+      setAnswers((current) => ({
+        ...current,
+        ...saved.answers,
+        email: defaultEmail || saved.answers.email || current.email,
+        fullName: saved.answers.fullName || defaultFullName || current.fullName,
+      }));
+    }
+    setHydrated(true);
+  }, [defaultEmail, defaultFullName]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    saveCreatorDevAssessmentProgress({
+      step,
+      answers: Object.fromEntries(
+        Object.entries(answers).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+      ),
+    });
+  }, [answers, hydrated, step]);
 
   const currentStep = ASSESSMENT_STEPS[step];
   const isLastStep = step === ASSESSMENT_STEPS.length - 1;
@@ -139,6 +186,13 @@ export function AssessmentForm() {
         customerEmail: merged.email ?? "",
         fullName: merged.fullName ?? "",
       });
+      clearCreatorDevAssessmentProgress();
+      if (response.paidCustomer || paidCustomer) {
+        router.push(
+          typeof response.redirectTo === "string" ? response.redirectTo : ROUTES.dashboard
+        );
+        return;
+      }
       setResult(assessmentResult);
     }
   }
@@ -185,7 +239,16 @@ export function AssessmentForm() {
         </h2>
       </div>
 
-      <form onSubmit={handleStepSubmit} className="space-y-10">
+      <form
+        key={`${step}-${hydrated ? "ready" : "boot"}`}
+        onSubmit={handleStepSubmit}
+        onInput={(event) => {
+          const target = event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+          if (!target.name) return;
+          setAnswers((current) => ({ ...current, [target.name]: target.value }));
+        }}
+        className="space-y-10"
+      >
         {currentStep.fields.map((fieldName) => {
           const config = FIELD_CONFIG[fieldName];
           const defaultValue = answers[fieldName] ?? "";
@@ -228,6 +291,7 @@ export function AssessmentForm() {
               required={config.required}
               placeholder={config.placeholder}
               defaultValue={defaultValue}
+              readOnly={paidCustomer && fieldName === "email"}
             />
           );
         })}

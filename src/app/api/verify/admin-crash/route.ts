@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { verifyAdminAccessCode } from "@/lib/admin/admin-pin-auth";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   getAdminActivityMetrics,
@@ -80,7 +81,7 @@ export async function GET(request: Request) {
 
   // Allow pin-code fallback so we can diagnose without storing VERIFY_E2E_SECRET locally.
   const code = searchParams.get("code") ?? "";
-  const pinOk = code === (process.env.ADMIN_ACCESS_CODE ?? "4488");
+  const pinOk = verifyAdminAccessCode(code);
   const secretOk = Boolean(secret) && provided === secret;
 
   if (!pinOk && !secretOk) {
